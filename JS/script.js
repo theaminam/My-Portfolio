@@ -546,10 +546,12 @@
 
     const emailSender = emailApi
       ? emailApi.createEmailSender({
+          provider: contactForm.dataset.emailProvider || "auto",
           endpoint:
             contactForm.dataset.emailEndpoint ||
             emailApi.DEFAULT_EMAIL_CONFIG.endpoint,
           recipient: defaultRecipient,
+          accessKey: contactForm.dataset.emailAccessKey || "",
           requestFormat: contactForm.dataset.emailFormat || "form",
         })
       : null;
@@ -855,8 +857,14 @@
         result.code !== "SPAM_BLOCKED"
       ) {
         const statusPart = result.status ? `, HTTP ${result.status}` : "";
+        const providerPart = result.provider
+          ? `, provider=${result.provider}`
+          : "";
+        const hostPart = result.endpointHost
+          ? `, host=${result.endpointHost}`
+          : "";
         console.error(
-          `[ContactForm] Delivery failed (${result.code}${statusPart})`
+          `[ContactForm] Delivery failed (${result.code}${statusPart}${providerPart}${hostPart})`
         );
       }
       showDeliveryError(result);
@@ -865,7 +873,11 @@
           ? "Message was already sent recently"
           : result.code === "ACTIVATION_REQUIRED"
             ? "Owner activation pending — fallback ready"
-            : "Failed to send message — fallback options ready",
+            : result.code === "TIMEOUT"
+              ? "Email service timed out — fallback ready"
+              : result.code === "NETWORK_ERROR"
+                ? "Could not reach email service — fallback ready"
+                : "Failed to send message — fallback options ready",
         "error"
       );
     }

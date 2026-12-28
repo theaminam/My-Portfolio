@@ -102,7 +102,7 @@ test("default send uses CORS-simple URLSearchParams POST without Content-Type pr
 
   const calls = [];
   const sender = emailApi.createEmailSender({
-    endpoint: "https://mock.local/ajax/test",
+    endpoint: "https://formsubmit.co/ajax/test@example.invalid",
     recipient: "theaminak@gmail.com",
     isOnlineImpl: () => true,
     isFileProtocolImpl: () => false,
@@ -163,6 +163,145 @@ test("requestFormat:'json' sends application/json POST when configured", async (
   assert.equal(result.ok, true);
   assert.equal(calls[0].init.headers["Content-Type"], "application/json");
   assert.equal(JSON.parse(calls[0].init.body).name, "Alex Mercer");
+});
+
+test("supports Formspree and Web3Forms adapters with accurate provider detection and safe metadata", async () => {
+  assert.equal(
+    emailApi.detectProvider("https://formspree.io/f/xabcd123"),
+    "formspree"
+  );
+  assert.equal(
+    emailApi.detectProvider("https://api.web3forms.com/submit"),
+    "web3forms"
+  );
+  assert.equal(
+    emailApi.detectProvider("https://formsubmit.co/ajax/theaminak@gmail.com"),
+    "formsubmit"
+  );
+  assert.equal(
+    emailApi.extractSafeHost("https://formspree.io/f/secret-id?token=xyz"),
+    "formspree.io"
+  );
+
+  // Formspree success + 422 errors array parsing
+  const fsCalls = [];
+  const fsSender = emailApi.createEmailSender({
+    endpoint: "https://formspree.io/f/testform",
+    isOnlineImpl: () => true,
+    isFileProtocolImpl: () => false,
+    fetchImpl: async (url, init) => {
+      fsCalls.push({ url, init });
+      return {
+        ok: true,
+        status: 200,
+        async text() {
+          return JSON.stringify({ ok: true, next: "/thanks" });
+        },
+      };
+    },
+  });
+  const fsOk = await fsSender.send(VALID_PAYLOAD);
+  assert.equal(fsOk.ok, true);
+  assert.equal(fsOk.provider, "formspree");
+  assert.equal(fsOk.endpointHost, "formspree.io");
+  assert.equal(fsCalls[0].init.headers["Content-Type"], "application/json");
+  assert.equal(JSON.parse(fsCalls[0].init.body)._gotcha, "");
+
+  const fs422Sender = emailApi.createEmailSender({
+    endpoint: "https://formspree.io/f/testform",
+    isOnlineImpl: () => true,
+    isFileProtocolImpl: () => false,
+    fetchImpl: async () => ({
+      ok: false,
+      status: 422,
+      async text() {
+        return JSON.stringify({
+          errors: [{ field: "email", message: "should be an email" }],
+        });
+      },
+    }),
+  });
+  const fs422 = await fs422Sender.send(VALID_PAYLOAD);
+  assert.equal(fs422.ok, false);
+  assert.equal(fs422.code, "BAD_REQUEST");
+  assert.match(fs422.message, /should be an email/);
+
+  // Web3Forms missing key rejected before network call
+  let w3Called = false;
+  const w3NoKey = emailApi.createEmailSender({
+    endpoint: "https://api.web3forms.com/submit",
+    accessKey: "",
+    isOnlineImpl: () => true,
+    isFileProtocolImpl: () => false,
+    fetchImpl: async () => {
+      w3Called = true;
+      throw new Error("should not call fetch without key");
+    },
+  });
+  const w3Miss = await w3NoKey.send(VALID_PAYLOAD);
+  assert.equal(w3Miss.ok, false);
+  assert.equal(w3Miss.code, "CONFIG_ERROR");
+  assert.equal(w3Called, false);
+
+  // Web3Forms valid key sends JSON payload
+  let w3Body = null;
+  const w3OkSender = emailApi.createEmailSender({
+    endpoint: "https://api.web3forms.com/submit",
+    accessKey: "pub_test_key_123",
+    isOnlineImpl: () => true,
+    isFileProtocolImpl: () => false,
+    fetchImpl: async (_url, init) => {
+      w3Body = JSON.parse(init.body);
+      return {
+        ok: true,
+        status: 200,
+        async text() {
+          return JSON.stringify({ success: true, message: "Email sent" });
+        },
+      };
+    },
+  });
+  const w3Ok = await w3OkSender.send(VALID_PAYLOAD);
+  assert.equal(w3Ok.ok, true);
+  assert.equal(w3Ok.provider, "web3forms");
+  assert.equal(w3Body.access_key, "pub_test_key_123");
+  assert.equal(w3Body.botcheck, false);
+});
+
+test("classifies HTTP 400, 401, 403, 404, 429, 500, and 522/524 distinctly", async () => {
+  const cases = [
+    [400, "BAD_REQUEST", false],
+    [401, "UNAUTHORIZED", false],
+    [403, "FORBIDDEN", false],
+    [404, "ENDPOINT_NOT_FOUND", false],
+    [429, "RATE_LIMITED", true],
+    [500, "SERVER_ERROR", true],
+    [522, "PROVIDER_UNAVAILABLE", true],
+    [524, "PROVIDER_UNAVAILABLE", true],
+  ];
+
+  for (const [status, expectedCode, expectedRetryable] of cases) {
+    const sender = emailApi.createEmailSender({
+      endpoint: "https://formspree.io/f/test",
+      isOnlineImpl: () => true,
+      isFileProtocolImpl: () => false,
+      fetchImpl: async () => ({
+        ok: false,
+        status,
+        async text() {
+          return "{}";
+        },
+      }),
+    });
+    const res = await sender.send(VALID_PAYLOAD);
+    assert.equal(res.ok, false);
+    assert.equal(res.code, expectedCode, `HTTP ${status} code mismatch`);
+    assert.equal(
+      res.retryable,
+      expectedRetryable,
+      `HTTP ${status} retryable mismatch`
+    );
+  }
 });
 
 /* ==========================================================================

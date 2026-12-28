@@ -10,9 +10,11 @@
   "use strict";
 
   const DEFAULT_EMAIL_CONFIG = Object.freeze({
+    provider: "auto", // "auto" | "formspree" | "web3forms" | "formsubmit" | "custom"
     endpoint: "https://formsubmit.co/ajax/theaminak@gmail.com",
     recipient: "theaminak@gmail.com",
-    requestFormat: "form", // "form" uses CORS-simple URLSearchParams (no OPTIONS preflight); "json" sends application/json
+    accessKey: "",
+    requestFormat: "form", // "form" (CORS-simple URLSearchParams for FormSubmit) | "json"
     timeoutMs: 30000,
     duplicateCooldownMs: 60000,
   });
@@ -20,6 +22,28 @@
   function normalizeText(value) {
     if (typeof value !== "string") return "";
     return value.replace(/\r\n/g, "\n").trim();
+  }
+
+  function extractSafeHost(endpoint) {
+    if (typeof endpoint !== "string" || !endpoint.trim()) return "unknown";
+    try {
+      return new URL(endpoint).host || "unknown";
+    } catch {
+      return "invalid-url";
+    }
+  }
+
+  function detectProvider(endpoint, explicitProvider) {
+    const explicit = normalizeText(explicitProvider).toLowerCase();
+    if (explicit && explicit !== "auto") {
+      return explicit;
+    }
+
+    const host = extractSafeHost(endpoint).toLowerCase();
+    if (host.includes("formspree.io")) return "formspree";
+    if (host.includes("web3forms.com")) return "web3forms";
+    if (host.includes("formsubmit.co")) return "formsubmit";
+    return "custom";
   }
 
   /**
@@ -164,6 +188,36 @@
     return /<\s*(!doctype|html|head|body|title|h1|p|div)\b/i.test(str);
   }
 
+  function extractProviderMessage(obj) {
+    if (!obj) return "";
+
+    if (typeof obj.message === "string" && obj.message.trim()) {
+      return obj.message.trim();
+    }
+
+    if (isPlainObject(obj.error) && typeof obj.error.message === "string") {
+      return obj.error.message.trim();
+    }
+
+    if (typeof obj.error === "string" && obj.error.trim()) {
+      return obj.error.trim();
+    }
+
+    // Formspree returns { errors: [{ field, message }] }
+    if (Array.isArray(obj.errors) && obj.errors.length > 0) {
+      const parts = obj.errors
+        .map((item) =>
+          item && typeof item.message === "string" ? item.message.trim() : ""
+        )
+        .filter(Boolean);
+      if (parts.length > 0) {
+        return parts.join(" ");
+      }
+    }
+
+    return "";
+  }
+
   async function parseResponseBody(response) {
     if (!response) return null;
 
@@ -194,14 +248,7 @@
 
   function interpretProviderResponse(httpOk, status, data) {
     const obj = isPlainObject(data) ? data : null;
-    const rawMsg = obj
-      ? typeof obj.message === "string"
-        ? obj.message.trim()
-        : isPlainObject(obj.error) && typeof obj.error.message === "string"
-          ? obj.error.message.trim()
-          : ""
-      : "";
-
+    const rawMsg = extractProviderMessage(obj);
     const safeMsg = rawMsg && !looksLikeHtml(rawMsg) ? rawMsg : "";
     const lowerMsg = safeMsg.toLowerCase();
 
@@ -234,6 +281,52 @@
       };
     }
 
+    if (status === 400 || status === 422) {
+      return {
+        ok: false,
+        code: "BAD_REQUEST",
+        badge: "INVALID REQUEST",
+        retryable: false,
+        message:
+          safeMsg && safeMsg.length <= 180
+            ? safeMsg
+            : "The email service rejected the form fields. Please check your input or use the direct email fallback below.",
+      };
+    }
+
+    if (status === 401) {
+      return {
+        ok: false,
+        code: "UNAUTHORIZED",
+        badge: "AUTH ERROR",
+        retryable: false,
+        message:
+          "Email service authentication failed. Please use the direct email app or copy fallback below.",
+      };
+    }
+
+    if (status === 403) {
+      return {
+        ok: false,
+        code: "FORBIDDEN",
+        badge: "ACCESS DENIED",
+        retryable: false,
+        message:
+          "The email provider blocked this request. Please use the direct email app or copy fallback below.",
+      };
+    }
+
+    if (status === 404) {
+      return {
+        ok: false,
+        code: "ENDPOINT_NOT_FOUND",
+        badge: "MISCONFIGURED",
+        retryable: false,
+        message:
+          "The configured email endpoint could not be found. Please use the direct email app or copy fallback below.",
+      };
+    }
+
     if (status === 429) {
       return {
         ok: false,
@@ -245,14 +338,33 @@
       };
     }
 
-    if (status === 502 || status === 503 || status === 504 || status === 524) {
+    if (status === 500) {
+      return {
+        ok: false,
+        code: "SERVER_ERROR",
+        badge: "SERVER ERROR",
+        retryable: true,
+        message:
+          safeMsg && safeMsg.length <= 180
+            ? safeMsg
+            : "The email server encountered an internal error. Please try again or use the direct email fallback below.",
+      };
+    }
+
+    if (
+      status === 502 ||
+      status === 503 ||
+      status === 504 ||
+      status === 522 ||
+      status === 524
+    ) {
       return {
         ok: false,
         code: "PROVIDER_UNAVAILABLE",
-        badge: "SERVICE BUSY",
+        badge: "SERVICE UNAVAILABLE",
         retryable: true,
         message:
-          "The email provider is temporarily busy or slow to respond. Please try again in a moment, or use the direct email fallback below.",
+          "The email provider is temporarily unreachable or overloaded. Please try again in a moment, or use the direct email fallback below.",
       };
     }
 
@@ -290,12 +402,71 @@
     };
   }
 
-  function buildRequestInit(config, sanitized, signal) {
-    const fields = {
+  function buildRequestInit(config, provider, sanitized, signal) {
+    const subject = `Portfolio message from ${sanitized.name}`;
+
+    if (provider === "formspree") {
+      return {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          name: sanitized.name,
+          email: sanitized.email,
+          message: sanitized.message,
+          _subject: subject,
+          _gotcha: "",
+        }),
+        signal,
+      };
+    }
+
+    if (provider === "web3forms") {
+      return {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          access_key: config.accessKey,
+          name: sanitized.name,
+          email: sanitized.email,
+          subject,
+          from_name: "Amin Portfolio",
+          message: sanitized.message,
+          botcheck: false,
+        }),
+        signal,
+      };
+    }
+
+    if (provider === "custom") {
+      return {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          name: sanitized.name,
+          email: sanitized.email,
+          subject,
+          message: sanitized.message,
+        }),
+        signal,
+      };
+    }
+
+    // FormSubmit adapter: default "form" format uses CORS-safelisted
+    // application/x-www-form-urlencoded + Accept: application/json (no OPTIONS preflight).
+    const formSubmitFields = {
       name: sanitized.name,
       email: sanitized.email,
       _replyto: sanitized.email,
-      _subject: `Portfolio message from ${sanitized.name}`,
+      _subject: subject,
       message: sanitized.message,
       _template: "table",
       _captcha: "false",
@@ -309,15 +480,13 @@
           "Content-Type": "application/json",
           Accept: "application/json",
         },
-        body: JSON.stringify(fields),
+        body: JSON.stringify(formSubmitFields),
         signal,
       };
     }
 
-    // Default "form" format uses CORS-safelisted application/x-www-form-urlencoded
-    // with Accept: application/json to avoid slow OPTIONS CORS preflight round-trips.
     const params = new URLSearchParams();
-    for (const [key, value] of Object.entries(fields)) {
+    for (const [key, value] of Object.entries(formSubmitFields)) {
       params.append(key, value);
     }
 
@@ -333,6 +502,8 @@
 
   function createEmailSender(options) {
     const config = Object.assign({}, DEFAULT_EMAIL_CONFIG, options || {});
+    const provider = detectProvider(config.endpoint, config.provider);
+    const endpointHost = extractSafeHost(config.endpoint);
     const fetchImpl =
       config.fetchImpl ||
       (typeof fetch === "function" ? fetch.bind(globalThis) : null);
@@ -361,27 +532,38 @@
       lastSentAt = 0;
     }
 
+    function withMeta(payload, extra) {
+      return Object.assign(
+        {
+          provider,
+          endpointHost,
+        },
+        payload,
+        extra || {}
+      );
+    }
+
     async function send(rawFields) {
       if (inFlight) {
-        return {
+        return withMeta({
           ok: false,
           code: "IN_FLIGHT",
           badge: "SENDING",
           retryable: false,
           message: "Your message is already being sent. Please wait.",
-        };
+        });
       }
 
       const validation = validateContactFields(rawFields);
       if (!validation.valid) {
-        return {
+        return withMeta({
           ok: false,
           code: "VALIDATION_ERROR",
           badge: "CHECK FIELDS",
           retryable: false,
           errors: validation.errors,
           message: "Please fix the highlighted form fields.",
-        };
+        });
       }
 
       const { sanitized } = validation;
@@ -390,7 +572,7 @@
 
       // Honeypot check: silently stop automated bots without sending
       if (sanitized.honey) {
-        return {
+        return withMeta({
           ok: false,
           code: "SPAM_BLOCKED",
           badge: "BLOCKED",
@@ -398,7 +580,7 @@
           message: "Submission could not be processed.",
           mailtoHref,
           plainDraft,
-        };
+        });
       }
 
       // Duplicate submission protection within cooldown window
@@ -410,7 +592,7 @@
         elapsed >= 0 &&
         elapsed < config.duplicateCooldownMs
       ) {
-        return {
+        return withMeta({
           ok: false,
           code: "DUPLICATE_SUBMISSION",
           badge: "ALREADY SENT",
@@ -419,11 +601,11 @@
             "This exact message was just sent. Edit your message or wait a moment before sending again.",
           mailtoHref,
           plainDraft,
-        };
+        });
       }
 
       if (isFileProtocolImpl()) {
-        return {
+        return withMeta({
           ok: false,
           code: "FILE_PROTOCOL",
           badge: "WEB SERVER REQUIRED",
@@ -432,11 +614,24 @@
             "Direct form sending requires opening this site via a web server (HTTP/HTTPS), not as a local file. Use the email app or copy fallback below.",
           mailtoHref,
           plainDraft,
-        };
+        });
+      }
+
+      if (provider === "web3forms" && !normalizeText(config.accessKey)) {
+        return withMeta({
+          ok: false,
+          code: "CONFIG_ERROR",
+          badge: "MISCONFIGURED",
+          retryable: false,
+          message:
+            "Email service configuration is incomplete (missing public form key). Please use the direct email app or copy fallback below.",
+          mailtoHref,
+          plainDraft,
+        });
       }
 
       if (!isOnlineImpl()) {
-        return {
+        return withMeta({
           ok: false,
           code: "OFFLINE",
           badge: "OFFLINE",
@@ -445,11 +640,11 @@
             "You appear to be offline. Reconnect and try again, or copy your message below.",
           mailtoHref,
           plainDraft,
-        };
+        });
       }
 
       if (!fetchImpl || !config.endpoint) {
-        return {
+        return withMeta({
           ok: false,
           code: "UNAVAILABLE",
           badge: "UNAVAILABLE",
@@ -458,7 +653,7 @@
             "Direct email delivery is unavailable in this environment. Use the email app or copy fallback below.",
           mailtoHref,
           plainDraft,
-        };
+        });
       }
 
       inFlight = true;
@@ -472,6 +667,7 @@
       try {
         const init = buildRequestInit(
           config,
+          provider,
           sanitized,
           controller ? controller.signal : undefined
         );
@@ -490,24 +686,24 @@
           lastSentAt = nowImpl();
         }
 
-        return Object.assign({}, verdict, {
+        return withMeta(verdict, {
           status: response ? response.status : 0,
           mailtoHref,
           plainDraft,
         });
       } catch (err) {
         const isAbort = Boolean(err && err.name === "AbortError");
-        return {
+        return withMeta({
           ok: false,
           code: isAbort ? "TIMEOUT" : "NETWORK_ERROR",
           badge: isAbort ? "TIMED OUT" : "NETWORK ERROR",
           retryable: true,
           message: isAbort
             ? "The email server took too long to respond. Please try again or use the fallback options below."
-            : "Network error while contacting the email service. Please try again or use the fallback options below.",
+            : "Could not reach the email service (provider unreachable, CORS error, or blocked by a browser shield). Try again or use the direct email fallback below.",
           mailtoHref,
           plainDraft,
-        };
+        });
       } finally {
         if (timerId !== null) clearTimeout(timerId);
         inFlight = false;
@@ -518,6 +714,8 @@
       send,
       isBusy,
       resetDuplicateGuard,
+      provider,
+      endpointHost,
       config,
     };
   }
@@ -525,6 +723,8 @@
   return {
     DEFAULT_EMAIL_CONFIG,
     normalizeText,
+    extractSafeHost,
+    detectProvider,
     isValidEmail,
     validateNameValue,
     validateEmailValue,
