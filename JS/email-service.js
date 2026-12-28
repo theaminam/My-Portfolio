@@ -11,7 +11,7 @@
 
   const DEFAULT_EMAIL_CONFIG = Object.freeze({
     provider: "auto", // "auto" | "formspree" | "web3forms" | "formsubmit" | "custom"
-    endpoint: "https://formsubmit.co/ajax/theaminak@gmail.com",
+    endpoint: "https://formspree.io/f/mgaydkwp",
     recipient: "theaminak@gmail.com",
     accessKey: "",
     requestFormat: "form", // "form" (CORS-simple URLSearchParams for FormSubmit) | "json"
@@ -199,11 +199,7 @@
       return obj.error.message.trim();
     }
 
-    if (typeof obj.error === "string" && obj.error.trim()) {
-      return obj.error.trim();
-    }
-
-    // Formspree returns { errors: [{ field, message }] }
+    // Formspree returns { error: "...", errors: [{ field, message }] }
     if (Array.isArray(obj.errors) && obj.errors.length > 0) {
       const parts = obj.errors
         .map((item) =>
@@ -213,6 +209,10 @@
       if (parts.length > 0) {
         return parts.join(" ");
       }
+    }
+
+    if (typeof obj.error === "string" && obj.error.trim()) {
+      return obj.error.trim();
     }
 
     return "";

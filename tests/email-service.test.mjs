@@ -604,11 +604,12 @@ test("Quick Message form attributes, anchors, external link security, and global
   const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
   const css = fs.readFileSync(path.join(ROOT, "CSS", "style.css"), "utf8");
 
-  // Form progressive enhancement attributes
+  // Form progressive enhancement & Formspree endpoint attributes
   assert.match(
     html,
-    /id="contact-form"[\s\S]*?action="https:\/\/formsubmit\.co\/theaminak@gmail\.com"[\s\S]*?method="POST"/
+    /id="contact-form"[\s\S]*?action="https:\/\/formspree\.io\/f\/mgaydkwp"[\s\S]*?method="POST"[\s\S]*?data-email-provider="formspree"[\s\S]*?data-email-endpoint="https:\/\/formspree\.io\/f\/mgaydkwp"/
   );
+  assert.match(html, /id="contact-honey"[\s\S]*?name="_gotcha"/);
 
   // Every internal #anchor matches an existing id="..."
   const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
