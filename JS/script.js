@@ -224,37 +224,43 @@
   const roadmapCodeData = roadmapApi
     ? roadmapApi.buildRoadmapCodeData()
     : {
-        raw: `const roadmap = {\n  focus: "Node.js",\n  track: "Backend Development with Node.js",\n  method: "Build, break, improve"\n};`,
+        raw: `{\n  "focus": "Node.js",\n  "method": "Build, break, improve",\n  "liveProjects": 2,\n  "openToCollaborate": true\n}`,
         lines: [
+          [{ text: "{" }],
           [
-            { cls: "tok-kw", text: "const" },
-            { text: " roadmap " },
-            { cls: "tok-op", text: "=" },
-            { text: " {" },
-          ],
-          [
-            { text: "  focus" },
+            { text: "  " },
+            { cls: "tok-key", text: '"focus"' },
             { cls: "tok-op", text: ":" },
             { text: " " },
             { cls: "tok-str", text: '"Node.js"' },
             { text: "," },
           ],
           [
-            { text: "  track" },
-            { cls: "tok-op", text: ":" },
-            { text: " " },
-            { cls: "tok-str", text: '"Backend Development with Node.js"' },
-            { text: "," },
-          ],
-          [
-            { text: "  method" },
+            { text: "  " },
+            { cls: "tok-key", text: '"method"' },
             { cls: "tok-op", text: ":" },
             { text: " " },
             { cls: "tok-str", text: '"Build, break, improve"' },
+            { text: "," },
           ],
-          [{ text: "};" }],
+          [
+            { text: "  " },
+            { cls: "tok-key", text: '"liveProjects"' },
+            { cls: "tok-op", text: ":" },
+            { text: " " },
+            { cls: "tok-bool", text: "2" },
+            { text: "," },
+          ],
+          [
+            { text: "  " },
+            { cls: "tok-key", text: '"openToCollaborate"' },
+            { cls: "tok-op", text: ":" },
+            { text: " " },
+            { cls: "tok-bool", text: "true" },
+          ],
+          [{ text: "}" }],
         ],
-        output: "Focus: Node.js — Backend development learning path active.",
+        output: "Roadmap loaded: Focus on Node.js — 2 live projects deployed.",
       };
 
   const CODE_SNIPPETS = {
@@ -427,164 +433,16 @@
   }
 
   /* ========================================================================
-     4b. Synchronized Node.js Focus & Roadmap Panel (Single Source: roadmap.js)
+     4b. Synchronize Existing Focus Labels from JS/roadmap.js
      ======================================================================== */
   if (roadmapApi) {
     const { ROADMAP } = roadmapApi;
-    const totalTopics = roadmapApi.getTotalTopicCount();
-
     document.querySelectorAll("[data-focus-value]").forEach((el) => {
       el.textContent = ROADMAP.primaryFocus;
-    });
-    document.querySelectorAll("[data-focus-tagline]").forEach((el) => {
-      el.textContent = ROADMAP.tagline;
     });
     document.querySelectorAll("[data-focus-summary]").forEach((el) => {
       el.textContent = ROADMAP.summary;
     });
-
-    const phaseCountEl = document.getElementById("roadmap-phase-count");
-    const topicCountEl = document.getElementById("roadmap-topic-count");
-    if (phaseCountEl) {
-      phaseCountEl.textContent = `${ROADMAP.focus.phases.length} Phases`;
-    }
-    if (topicCountEl) {
-      topicCountEl.textContent = `${totalTopics} Topics`;
-    }
-
-    const roadmapFiltersEl = document.getElementById("roadmap-filters");
-    const roadmapGridEl = document.getElementById("roadmap-phases-grid");
-
-    function renderRoadmapPhases(filterId) {
-      if (!roadmapGridEl) return;
-      const phases = roadmapApi.getPhases(filterId);
-      const frag = document.createDocumentFragment();
-      let runningTopicNum = 0;
-
-      // Compute starting topic offset so numbering stays accurate when filtering
-      const phaseStartOffsets = {};
-      ROADMAP.focus.phases.forEach((p) => {
-        phaseStartOffsets[p.id] = runningTopicNum;
-        runningTopicNum += p.topics.length;
-      });
-
-      phases.forEach((phase) => {
-        const card = document.createElement("article");
-        card.className = "roadmap-phase-card";
-        card.dataset.phaseId = phase.id;
-
-        const head = document.createElement("div");
-        head.className = "roadmap-phase-head";
-
-        const titleWrap = document.createElement("div");
-        titleWrap.className = "roadmap-phase-title-wrap";
-
-        const orderEl = document.createElement("span");
-        orderEl.className = "roadmap-phase-order";
-        orderEl.textContent = phase.order;
-
-        const titleEl = document.createElement("h4");
-        titleEl.className = "roadmap-phase-title";
-        titleEl.textContent = phase.title;
-
-        titleWrap.append(orderEl, titleEl);
-
-        const countEl = document.createElement("span");
-        countEl.className = "roadmap-phase-count";
-        countEl.textContent = `${phase.topics.length} topics`;
-
-        head.append(titleWrap, countEl);
-
-        const list = document.createElement("ol");
-        list.className = "roadmap-topic-list";
-
-        const startIdx = phaseStartOffsets[phase.id] || 0;
-        phase.topics.forEach((topic, idx) => {
-          const item = document.createElement("li");
-          item.className = "roadmap-topic-item";
-          item.dataset.topicId = topic.id;
-
-          const numEl = document.createElement("span");
-          numEl.className = "roadmap-topic-num";
-          numEl.textContent = String(startIdx + idx + 1).padStart(2, "0");
-
-          const body = document.createElement("div");
-          body.className = "roadmap-topic-body";
-
-          const tTitle = document.createElement("span");
-          tTitle.className = "roadmap-topic-title";
-          tTitle.textContent = topic.title;
-
-          const tDetail = document.createElement("span");
-          tDetail.className = "roadmap-topic-detail";
-          tDetail.textContent = topic.detail;
-
-          body.append(tTitle, tDetail);
-          item.append(numEl, body);
-          list.appendChild(item);
-        });
-
-        card.append(head, list);
-        frag.appendChild(card);
-      });
-
-      roadmapGridEl.classList.toggle("is-single", phases.length === 1);
-      roadmapGridEl.replaceChildren(frag);
-    }
-
-    if (roadmapFiltersEl) {
-      const filterFrag = document.createDocumentFragment();
-
-      const createFilterPill = (id, label, count, active) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = active ? "filter-pill is-active" : "filter-pill";
-        btn.dataset.roadmapPhase = id;
-        btn.setAttribute("aria-pressed", String(active));
-
-        const countSpan = document.createElement("span");
-        countSpan.className = "pill-count";
-        countSpan.textContent = String(count);
-
-        btn.append(document.createTextNode(label + " "), countSpan);
-        return btn;
-      };
-
-      filterFrag.appendChild(
-        createFilterPill("all", "All Phases", totalTopics, true)
-      );
-
-      ROADMAP.focus.phases.forEach((phase) => {
-        filterFrag.appendChild(
-          createFilterPill(
-            phase.id,
-            `${phase.order} ${phase.title}`,
-            phase.topics.length,
-            false
-          )
-        );
-      });
-
-      roadmapFiltersEl.replaceChildren(filterFrag);
-
-      roadmapFiltersEl.addEventListener("click", (event) => {
-        const pill = event.target.closest("[data-roadmap-phase]");
-        if (!pill) return;
-
-        const phaseId = pill.dataset.roadmapPhase;
-        roadmapFiltersEl
-          .querySelectorAll("[data-roadmap-phase]")
-          .forEach((btn) => {
-            const active = btn === pill;
-            btn.classList.toggle("is-active", active);
-            btn.setAttribute("aria-pressed", String(active));
-          });
-
-        renderRoadmapPhases(phaseId);
-      });
-    }
-
-    renderRoadmapPhases("all");
   }
 
   /* ========================================================================

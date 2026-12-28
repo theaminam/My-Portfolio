@@ -10,87 +10,63 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 const roadmapApi = require(path.join(ROOT, "JS", "roadmap.js"));
 
-test("ROADMAP sets Node.js as the primary learning focus with structured phases and 15 backend topics", () => {
+test("ROADMAP keeps existing 4-key structure with Node.js backend topics inside focus", () => {
   const { ROADMAP } = roadmapApi;
   assert.equal(ROADMAP.primaryFocus, "Node.js");
-  assert.equal(ROADMAP.focus.title, "Node.js");
-  assert.equal(ROADMAP.focus.phases.length, 4);
-  assert.equal(roadmapApi.getTotalTopicCount(), 15);
+  assert.equal(ROADMAP.method, "Build, break, improve");
+  assert.equal(ROADMAP.liveProjects, 2);
+  assert.equal(ROADMAP.openToCollaborate, true);
+  assert.ok(Array.isArray(ROADMAP.focus) && ROADMAP.focus.length === 6);
 
-  const topics = roadmapApi.getAllTopics();
-  assert.equal(topics.length, 15);
-
-  const seenIds = new Set();
-  for (const t of topics) {
-    assert.ok(t.id && !seenIds.has(t.id), `Duplicate or missing topic id: ${t.id}`);
-    seenIds.add(t.id);
-    assert.ok(t.title.length >= 5);
-    assert.ok(t.detail.length >= 15);
-  }
-
-  // Verify core Node.js backend topics are present in logical order
-  const combined = topics.map((t) => `${t.title} ${t.detail}`).join(" \n ");
+  const combined = ROADMAP.focus.join(" | ");
   const expectedKeywords = [
-    /runtime architecture/i,
-    /javascript fundamentals/i,
-    /CommonJS.*ES Modules/i,
-    /npm.*package\.json/i,
-    /Core Node\.js Modules/i,
-    /Event Loop/i,
-    /File System.*Path/i,
-    /HTTP Module/i,
-    /Express\.js.*REST API/i,
-    /Middleware/i,
-    /Error Handling.*Debugging/i,
-    /Environment Variables/i,
-    /Database Integration/i,
-    /Authentication.*Authorization/i,
-    /Backend Project/i,
+    /Node\.js Runtime & Architecture/i,
+    /CommonJS.*ES Modules.*npm/i,
+    /Core Modules.*FS.*Path.*Event Loop/i,
+    /HTTP Servers.*Express.*REST APIs/i,
+    /Middleware.*Error Handling/i,
+    /Databases.*Auth.*Authorization/i,
   ];
   for (const re of expectedKeywords) {
-    assert.match(combined, re, `Missing expected Node.js roadmap topic: ${re}`);
+    assert.match(combined, re, `Missing expected Node.js focus topic: ${re}`);
   }
-
-  // Ensure no unrelated tracks (AI, data science, frontend frameworks) crept in
-  assert.doesNotMatch(
-    combined,
-    /\b(machine learning|data science|deep learning|react|vue|angular|svelte)\b/i
-  );
 });
 
-test("getPhases filtering and buildRoadmapCodeData stay synchronized", () => {
-  assert.equal(roadmapApi.getPhases("all").length, 4);
-  assert.equal(roadmapApi.getPhases("foundations").length, 1);
-  assert.equal(roadmapApi.getPhases("foundations")[0].topics.length, 4);
-  assert.equal(roadmapApi.getPhases("express-apis")[0].topics.length, 4);
-  assert.equal(roadmapApi.getPhases("nonexistent").length, 0);
-
+test("buildRoadmapCodeData produces valid JSON matching existing roadmap keys", () => {
   const codeData = roadmapApi.buildRoadmapCodeData();
-  assert.match(codeData.raw, /focus: "Node\.js"/);
-  assert.match(codeData.raw, /topics: 15/);
-  assert.ok(Array.isArray(codeData.lines) && codeData.lines.length >= 9);
-  assert.match(codeData.output, /Focus: Node\.js/);
-  assert.match(codeData.output, /15 backend milestones/);
+  const parsed = JSON.parse(codeData.raw);
+
+  assert.deepEqual(Object.keys(parsed), [
+    "focus",
+    "method",
+    "liveProjects",
+    "openToCollaborate",
+  ]);
+  assert.equal(parsed.focus.length, 6);
+  assert.equal(parsed.method, "Build, break, improve");
+  assert.equal(parsed.liveProjects, 2);
+  assert.equal(parsed.openToCollaborate, true);
+  assert.ok(Array.isArray(codeData.lines) && codeData.lines.length === 13);
+  assert.match(codeData.output, /Focus on Node\.js/);
 });
 
-test("HTML and scripts synchronize on Node.js focus without stale Web UI focus or innerHTML sinks", () => {
+test("HTML has no extra roadmap section and stays synchronized with Node.js focus", () => {
   const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  const css = fs.readFileSync(path.join(ROOT, "CSS", "style.css"), "utf8");
   const roadmapJs = fs.readFileSync(path.join(ROOT, "JS", "roadmap.js"), "utf8");
-  const scriptJs = fs.readFileSync(path.join(ROOT, "JS", "script.js"), "utf8");
 
-  // No stale Web UI focus or old roadmap.json focus
+  // Confirm no added roadmap section or unused roadmap panel styles remain
+  assert.equal(html.includes('id="nodejs-roadmap"'), false);
+  assert.equal(css.includes(".roadmap-panel"), false);
+
+  // Confirm existing Focus areas updated to Node.js without stale Web UI
   assert.doesNotMatch(html, />Web UI</);
-  assert.doesNotMatch(scriptJs, /Clean responsive UI & JS/);
-
-  // roadmap.js loaded before script.js
-  const roadmapIdx = html.indexOf('src="JS/roadmap.js"');
-  const scriptIdx = html.indexOf('src="JS/script.js"');
-  assert.ok(roadmapIdx > 0 && scriptIdx > roadmapIdx);
-
-  // Zero innerHTML sinks in roadmap.js
-  assert.equal(/\.innerHTML\b/.test(roadmapJs), false);
-
-  // Hero Focus metric and roadmap tab updated
   assert.match(html, /data-focus-value>Node\.js</);
   assert.match(html, /id="tab-roadmap"[\s\S]*?>\s*roadmap\.js\s*</);
+
+  // Confirm roadmap.js loads before script.js and has zero innerHTML
+  assert.ok(
+    html.indexOf('src="JS/roadmap.js"') < html.indexOf('src="JS/script.js"')
+  );
+  assert.equal(/\.innerHTML\b/.test(roadmapJs), false);
 });
