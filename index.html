@@ -774,6 +774,8 @@
               <form
                 id="contact-form"
                 class="contact-form"
+                action="https://formsubmit.co/theaminak@gmail.com"
+                method="POST"
                 data-email-endpoint="https://formsubmit.co/ajax/theaminak@gmail.com"
                 data-recipient-email="theaminak@gmail.com"
                 novalidate
@@ -863,6 +865,17 @@
                   ></p>
                 </div>
 
+                <!-- Slow-request progress note -->
+                <p
+                  class="form-status-note"
+                  id="form-status-note"
+                  role="status"
+                  aria-live="polite"
+                  hidden
+                >
+                  Connecting to the mail service — this can take a few seconds...
+                </p>
+
                 <!-- Delivery Error Panel (only shown on failed email delivery) -->
                 <div
                   class="form-error-panel"
@@ -871,7 +884,9 @@
                   aria-live="assertive"
                   hidden
                 >
-                  <div class="error-badge">DELIVERY FAILED</div>
+                  <div class="error-badge" id="form-error-badge">
+                    DELIVERY FAILED
+                  </div>
                   <p class="error-desc" id="form-error-message">
                     We could not deliver your message right now.
                   </p>

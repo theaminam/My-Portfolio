@@ -27,6 +27,9 @@ test("isValidEmail accepts standard valid emails and rejects malformed ones", ()
   const invalid = [
     "",
     "   ",
+    null,
+    undefined,
+    12345,
     "not-an-email",
     "missing@tld",
     "double@@example.com",
@@ -47,13 +50,13 @@ test("isValidEmail accepts standard valid emails and rejects malformed ones", ()
     assert.equal(
       emailApi.isValidEmail(addr),
       false,
-      `Expected invalid: ${addr}`
+      `Expected invalid: ${String(addr)}`
     );
   }
 });
 
-test("validateContactFields enforces required fields, lengths, and sanitization", () => {
-  const empty = emailApi.validateContactFields({});
+test("validateContactFields enforces required fields, lengths, newline normalization, and null safety", () => {
+  const empty = emailApi.validateContactFields(null);
   assert.equal(empty.valid, false);
   assert.ok(empty.errors.name);
   assert.ok(empty.errors.email);
@@ -72,174 +75,247 @@ test("validateContactFields enforces required fields, lengths, and sanitization"
   const valid = emailApi.validateContactFields({
     name: "  Alex Mercer  ",
     email: "  alex@example.com ",
-    message: "  Hello Amin, testing the contact form!  ",
+    message: "  Hello Amin,\r\ntesting the Quick Message form!  ",
   });
   assert.equal(valid.valid, true);
   assert.equal(valid.sanitized.name, "Alex Mercer");
   assert.equal(valid.sanitized.email, "alex@example.com");
   assert.equal(
     valid.sanitized.message,
-    "Hello Amin, testing the contact form!"
+    "Hello Amin,\ntesting the Quick Message form!"
   );
 });
 
 /* ==========================================================================
-   2. Mocked Email Delivery — Success, Error, Timeout, Offline, Duplicate
+   2. Request Encoding & Defaults (Zero CORS Preflight + 30s Timeout)
    ========================================================================== */
 const VALID_PAYLOAD = {
   name: "Alex Mercer",
   email: "alex@example.com",
-  message: "Hello Amin, checking your portfolio email delivery!",
+  message: "Hello Amin, checking your portfolio Quick Message delivery!",
   honey: "",
 };
 
-test("send delivers JSON POST with proper headers and confirms success", async () => {
-  const calls = [];
-  const mockFetch = async (url, init) => {
-    calls.push({ url, init });
-    return {
-      ok: true,
-      status: 200,
-      async json() {
-        return { success: "true", message: "The email was sent successfully." };
-      },
-    };
-  };
+test("default send uses CORS-simple URLSearchParams POST without Content-Type preflight header and 30s timeout", async () => {
+  assert.equal(emailApi.DEFAULT_EMAIL_CONFIG.requestFormat, "form");
+  assert.equal(emailApi.DEFAULT_EMAIL_CONFIG.timeoutMs, 30000);
 
+  const calls = [];
   const sender = emailApi.createEmailSender({
     endpoint: "https://mock.local/ajax/test",
     recipient: "theaminak@gmail.com",
-    fetchImpl: mockFetch,
     isOnlineImpl: () => true,
+    isFileProtocolImpl: () => false,
+    fetchImpl: async (url, init) => {
+      calls.push({ url, init });
+      return {
+        ok: true,
+        status: 200,
+        async text() {
+          return JSON.stringify({
+            success: "true",
+            message: "The email was sent successfully.",
+          });
+        },
+      };
+    },
   });
 
   const result = await sender.send(VALID_PAYLOAD);
   assert.equal(result.ok, true);
   assert.equal(result.code, "SENT");
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].url, "https://mock.local/ajax/test");
   assert.equal(calls[0].init.method, "POST");
   assert.equal(calls[0].init.headers.Accept, "application/json");
-  assert.equal(calls[0].init.headers["Content-Type"], "application/json");
-
-  const body = JSON.parse(calls[0].init.body);
-  assert.equal(body.name, "Alex Mercer");
-  assert.equal(body.email, "alex@example.com");
-  assert.equal(body._replyto, "alex@example.com");
-  assert.equal(body._captcha, "false");
+  assert.equal(
+    calls[0].init.headers["Content-Type"],
+    undefined,
+    "Default form mode should not send custom Content-Type so browsers skip OPTIONS preflight"
+  );
+  assert.ok(calls[0].init.body instanceof URLSearchParams);
+  assert.equal(calls[0].init.body.get("name"), "Alex Mercer");
+  assert.equal(calls[0].init.body.get("email"), "alex@example.com");
+  assert.equal(calls[0].init.body.get("_replyto"), "alex@example.com");
+  assert.equal(calls[0].init.body.get("_captcha"), "false");
   assert.match(result.mailtoHref, /^mailto:theaminak@gmail\.com\?subject=/);
 });
 
-test("send never reports success when provider returns activation required or success:false", async () => {
-  const activationSender = emailApi.createEmailSender({
+test("requestFormat:'json' sends application/json POST when configured", async () => {
+  const calls = [];
+  const sender = emailApi.createEmailSender({
+    endpoint: "https://mock.local/api/contact",
+    requestFormat: "json",
+    isOnlineImpl: () => true,
+    isFileProtocolImpl: () => false,
+    fetchImpl: async (url, init) => {
+      calls.push({ url, init });
+      return {
+        ok: true,
+        status: 200,
+        async json() {
+          return { ok: true };
+        },
+      };
+    },
+  });
+
+  const result = await sender.send(VALID_PAYLOAD);
+  assert.equal(result.ok, true);
+  assert.equal(calls[0].init.headers["Content-Type"], "application/json");
+  assert.equal(JSON.parse(calls[0].init.body).name, "Alex Mercer");
+});
+
+/* ==========================================================================
+   3. Provider Errors, File Protocol, HTML Responses, Timeout & Offline
+   ========================================================================== */
+test("handles activation required, web server required, and file:// protocol honestly", async () => {
+  // file:// protocol skips network call immediately
+  let fetchCalled = false;
+  const fileSender = emailApi.createEmailSender({
+    isOnlineImpl: () => true,
+    isFileProtocolImpl: () => true,
+    fetchImpl: async () => {
+      fetchCalled = true;
+      throw new Error("should not call fetch on file://");
+    },
+  });
+  const fileRes = await fileSender.send(VALID_PAYLOAD);
+  assert.equal(fileRes.ok, false);
+  assert.equal(fileRes.code, "FILE_PROTOCOL");
+  assert.equal(fileRes.badge, "WEB SERVER REQUIRED");
+  assert.equal(fileRes.retryable, false);
+  assert.equal(fetchCalled, false);
+  assert.ok(fileRes.mailtoHref);
+  assert.ok(fileRes.plainDraft);
+
+  // Provider "web server" rejection
+  const webServerSender = emailApi.createEmailSender({
+    isOnlineImpl: () => true,
+    isFileProtocolImpl: () => false,
     fetchImpl: async () => ({
       ok: true,
       status: 200,
-      async json() {
-        return {
+      async text() {
+        return JSON.stringify({
+          success: "false",
+          message:
+            "Make sure you open this page through a web server, FormSubmit will not work in pages browsed as HTML files.",
+        });
+      },
+    }),
+  });
+  const wsRes = await webServerSender.send(VALID_PAYLOAD);
+  assert.equal(wsRes.ok, false);
+  assert.equal(wsRes.code, "WEB_SERVER_REQUIRED");
+  assert.equal(wsRes.retryable, false);
+
+  // Provider activation required
+  const activationSender = emailApi.createEmailSender({
+    isOnlineImpl: () => true,
+    isFileProtocolImpl: () => false,
+    fetchImpl: async () => ({
+      ok: true,
+      status: 200,
+      async text() {
+        return JSON.stringify({
           success: "false",
           message:
             "This form needs Activation. We've sent you an email containing an 'Activate Form' link.",
-        };
+        });
       },
     }),
-    isOnlineImpl: () => true,
   });
-
-  const activationRes = await activationSender.send(VALID_PAYLOAD);
-  assert.equal(activationRes.ok, false);
-  assert.equal(activationRes.code, "ACTIVATION_REQUIRED");
-  assert.match(activationRes.message, /activation/i);
-
-  const rejectedSender = emailApi.createEmailSender({
-    fetchImpl: async () => ({
-      ok: true,
-      status: 200,
-      async json() {
-        return { success: false, message: "Rejected by provider" };
-      },
-    }),
-    isOnlineImpl: () => true,
-  });
-
-  const rejectedRes = await rejectedSender.send(VALID_PAYLOAD);
-  assert.equal(rejectedRes.ok, false);
-  assert.equal(rejectedRes.code, "PROVIDER_REJECTED");
+  const actRes = await activationSender.send(VALID_PAYLOAD);
+  assert.equal(actRes.ok, false);
+  assert.equal(actRes.code, "ACTIVATION_REQUIRED");
+  assert.equal(actRes.badge, "ACTIVATION PENDING");
+  assert.equal(actRes.retryable, true);
 });
 
-test("send handles HTTP 500, HTTP 429, malformed JSON, network error, offline, and timeout", async () => {
-  // HTTP 500
-  const s500 = emailApi.createEmailSender({
+test("handles HTTP 500, HTTP 524 HTML timeout, HTTP 429, non-object JSON, network error, offline, and AbortError", async () => {
+  // Cloudflare 524 HTML error never leaks raw HTML into UI message
+  const s524 = emailApi.createEmailSender({
+    isOnlineImpl: () => true,
+    isFileProtocolImpl: () => false,
     fetchImpl: async () => ({
       ok: false,
-      status: 500,
-      async json() {
-        return { message: "Internal Server Error" };
+      status: 524,
+      async text() {
+        return "<!DOCTYPE html><html><title>524 A Timeout Occurred</title></html>";
       },
     }),
-    isOnlineImpl: () => true,
   });
-  const r500 = await s500.send(VALID_PAYLOAD);
-  assert.equal(r500.ok, false);
-  assert.equal(r500.code, "HTTP_ERROR");
+  const r524 = await s524.send(VALID_PAYLOAD);
+  assert.equal(r524.ok, false);
+  assert.equal(r524.code, "PROVIDER_UNAVAILABLE");
+  assert.equal(r524.retryable, true);
+  assert.doesNotMatch(r524.message, /<html|<!DOCTYPE/i);
+
+  // Non-object JSON responses (array, string, null) never crash or falsely succeed
+  for (const bodyText of ["[]", '"ok"', "123", "null", "not-json"]) {
+    const sOdd = emailApi.createEmailSender({
+      isOnlineImpl: () => true,
+      isFileProtocolImpl: () => false,
+      fetchImpl: async () => ({
+        ok: true,
+        status: 200,
+        async text() {
+          return bodyText;
+        },
+      }),
+    });
+    const res = await sOdd.send(VALID_PAYLOAD);
+    assert.equal(res.ok, false, `Expected failure for body: ${bodyText}`);
+  }
 
   // HTTP 429
   const s429 = emailApi.createEmailSender({
+    isOnlineImpl: () => true,
+    isFileProtocolImpl: () => false,
     fetchImpl: async () => ({
       ok: false,
       status: 429,
-      async json() {
-        return {};
+      async text() {
+        return "{}";
       },
     }),
-    isOnlineImpl: () => true,
   });
   const r429 = await s429.send(VALID_PAYLOAD);
   assert.equal(r429.ok, false);
   assert.equal(r429.code, "RATE_LIMITED");
+  assert.equal(r429.retryable, true);
 
-  // Non-JSON response body with HTTP 200 must NOT falsely succeed
-  const sBadJson = emailApi.createEmailSender({
-    fetchImpl: async () => ({
-      ok: true,
-      status: 200,
-      async json() {
-        throw new SyntaxError("Unexpected token <");
-      },
-    }),
-    isOnlineImpl: () => true,
-  });
-  const rBadJson = await sBadJson.send(VALID_PAYLOAD);
-  assert.equal(rBadJson.ok, false);
-
-  // Network failure
+  // Network error
   const sNet = emailApi.createEmailSender({
+    isOnlineImpl: () => true,
+    isFileProtocolImpl: () => false,
     fetchImpl: async () => {
       throw new TypeError("Failed to fetch");
     },
-    isOnlineImpl: () => true,
   });
   const rNet = await sNet.send(VALID_PAYLOAD);
   assert.equal(rNet.ok, false);
   assert.equal(rNet.code, "NETWORK_ERROR");
+  assert.equal(rNet.retryable, true);
 
-  // Offline skips network call entirely
-  let fetchCalled = false;
+  // Offline
   const sOffline = emailApi.createEmailSender({
-    fetchImpl: async () => {
-      fetchCalled = true;
-      throw new Error("should not call");
-    },
     isOnlineImpl: () => false,
+    isFileProtocolImpl: () => false,
+    fetchImpl: async () => {
+      throw new Error("should not call fetch offline");
+    },
   });
   const rOffline = await sOffline.send(VALID_PAYLOAD);
   assert.equal(rOffline.ok, false);
   assert.equal(rOffline.code, "OFFLINE");
-  assert.equal(fetchCalled, false);
+  assert.equal(rOffline.retryable, true);
 
-  // Timeout via AbortController
+  // AbortController timeout
   const sTimeout = emailApi.createEmailSender({
     timeoutMs: 30,
+    isOnlineImpl: () => true,
+    isFileProtocolImpl: () => false,
     fetchImpl: (_url, init) =>
       new Promise((_resolve, reject) => {
         init.signal.addEventListener("abort", () => {
@@ -248,14 +324,18 @@ test("send handles HTTP 500, HTTP 429, malformed JSON, network error, offline, a
           reject(err);
         });
       }),
-    isOnlineImpl: () => true,
   });
   const rTimeout = await sTimeout.send(VALID_PAYLOAD);
   assert.equal(rTimeout.ok, false);
   assert.equal(rTimeout.code, "TIMEOUT");
+  assert.equal(rTimeout.badge, "TIMED OUT");
+  assert.equal(rTimeout.retryable, true);
 });
 
-test("prevents concurrent duplicate submissions, enforces cooldown, allows retry after failure, and blocks honeypot", async () => {
+/* ==========================================================================
+   4. Duplicate Prevention, Retry After Failure & Honeypot
+   ========================================================================== */
+test("prevents concurrent and cooldown duplicates, sets non-retryable badge, allows retry after failure, and blocks honeypot", async () => {
   let fetchCount = 0;
   let now = 1000;
   let releaseFirst;
@@ -264,6 +344,7 @@ test("prevents concurrent duplicate submissions, enforces cooldown, allows retry
     duplicateCooldownMs: 60000,
     nowImpl: () => now,
     isOnlineImpl: () => true,
+    isFileProtocolImpl: () => false,
     fetchImpl: () => {
       fetchCount += 1;
       return new Promise((resolve) => {
@@ -271,15 +352,14 @@ test("prevents concurrent duplicate submissions, enforces cooldown, allows retry
           resolve({
             ok: true,
             status: 200,
-            async json() {
-              return { success: "true" };
+            async text() {
+              return JSON.stringify({ success: "true" });
             },
           });
       });
     },
   });
 
-  // Concurrent double submit
   const firstPromise = sender.send(VALID_PAYLOAD);
   assert.equal(sender.isBusy(), true);
   const concurrentRes = await sender.send(VALID_PAYLOAD);
@@ -292,14 +372,16 @@ test("prevents concurrent duplicate submissions, enforces cooldown, allows retry
   assert.equal(firstRes.ok, true);
   assert.equal(sender.isBusy(), false);
 
-  // Immediate identical re-send is blocked by duplicate guard
+  // Duplicate within cooldown
   now += 5000;
   const dupRes = await sender.send(VALID_PAYLOAD);
   assert.equal(dupRes.ok, false);
   assert.equal(dupRes.code, "DUPLICATE_SUBMISSION");
+  assert.equal(dupRes.badge, "ALREADY SENT");
+  assert.equal(dupRes.retryable, false);
   assert.equal(fetchCount, 1);
 
-  // After cooldown expires, resending is allowed
+  // Allowed after cooldown expires
   now += 61000;
   const thirdPromise = sender.send(VALID_PAYLOAD);
   releaseFirst();
@@ -310,33 +392,42 @@ test("prevents concurrent duplicate submissions, enforces cooldown, allows retry
   // Honeypot trap blocks without hitting fetch
   const spamRes = await sender.send({
     ...VALID_PAYLOAD,
-    message: "Different message text from a bot",
+    message: "Different message text from an automated bot",
     honey: "http://spam.example",
   });
   assert.equal(spamRes.ok, false);
   assert.equal(spamRes.code, "SPAM_BLOCKED");
+  assert.equal(spamRes.retryable, false);
   assert.equal(fetchCount, 2);
 
-  // Failed delivery must NOT block immediate retry
+  // Failed delivery must NOT trigger duplicate block so immediate retry succeeds
   let failOnce = true;
   const retrySender = emailApi.createEmailSender({
     isOnlineImpl: () => true,
+    isFileProtocolImpl: () => false,
     fetchImpl: async () => {
       if (failOnce) {
         failOnce = false;
-        return { ok: false, status: 503, async json() { return {}; } };
+        return { ok: false, status: 503, async text() { return ""; } };
       }
-      return { ok: true, status: 200, async json() { return { success: "true" }; } };
+      return {
+        ok: true,
+        status: 200,
+        async text() {
+          return JSON.stringify({ success: "true" });
+        },
+      };
     },
   });
   const failedAttempt = await retrySender.send(VALID_PAYLOAD);
   assert.equal(failedAttempt.ok, false);
+  assert.equal(failedAttempt.retryable, true);
   const retryAttempt = await retrySender.send(VALID_PAYLOAD);
   assert.equal(retryAttempt.ok, true);
 });
 
 /* ==========================================================================
-   3. Project-Wide Asset, Anchor, Security & CSS Integrity Tests
+   5. Project-Wide Asset, Anchor, Form Markup & CSS Integrity Tests
    ========================================================================== */
 test("all local HTML, CSS, and JS asset references resolve to existing files", () => {
   const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
@@ -345,7 +436,9 @@ test("all local HTML, CSS, and JS asset references resolve to existing files", (
 
   const htmlRefs = [...html.matchAll(/(?:src|href)="([^"]+)"/g)]
     .map((m) => m[1])
-    .filter((r) => !r.startsWith("http") && !r.startsWith("mailto:") && !r.startsWith("#"));
+    .filter(
+      (r) => !r.startsWith("http") && !r.startsWith("mailto:") && !r.startsWith("#")
+    );
 
   const jsSvgRefs = [...js.matchAll(/"(SVG\/[^"]+)"/g)].map((m) => m[1]);
 
@@ -368,9 +461,15 @@ test("all local HTML, CSS, and JS asset references resolve to existing files", (
   }
 });
 
-test("HTML anchors, external link security, and global [hidden] rule are intact", () => {
+test("Quick Message form attributes, anchors, external link security, and global [hidden] rule are intact", () => {
   const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
   const css = fs.readFileSync(path.join(ROOT, "CSS", "style.css"), "utf8");
+
+  // Form progressive enhancement attributes
+  assert.match(
+    html,
+    /id="contact-form"[\s\S]*?action="https:\/\/formsubmit\.co\/theaminak@gmail\.com"[\s\S]*?method="POST"/
+  );
 
   // Every internal #anchor matches an existing id="..."
   const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));

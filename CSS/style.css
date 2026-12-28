@@ -1509,6 +1509,11 @@ a.channel-card:active {
   color: var(--ink-muted);
 }
 
+.char-counter.is-near-limit {
+  color: var(--danger-text);
+  font-weight: 700;
+}
+
 .field-input {
   width: 100%;
   padding: 0.75rem 0.9rem;
@@ -1560,6 +1565,16 @@ a.channel-card:active {
   display: none;
 }
 
+.form-status-note {
+  padding: 0.65rem 0.9rem;
+  background-color: var(--bg);
+  border: var(--border-thin) solid var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
 /* Delivery Error Panel */
 .form-error-panel {
   display: flex;
@@ -1572,6 +1587,11 @@ a.channel-card:active {
   box-shadow: 4px 4px 0 var(--danger);
 }
 
+.form-error-panel--info {
+  background-color: #fef3c7;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
 .error-badge {
   padding: 0.18rem 0.55rem;
   background-color: var(--danger);
@@ -1582,11 +1602,20 @@ a.channel-card:active {
   letter-spacing: 0.06em;
 }
 
+.form-error-panel--info .error-badge {
+  background-color: var(--ink);
+  color: var(--secondary);
+}
+
 .error-desc {
   font-size: 0.92rem;
   font-weight: 500;
   color: var(--danger-text);
   line-height: 1.5;
+}
+
+.form-error-panel--info .error-desc {
+  color: var(--ink);
 }
 
 .error-actions {
@@ -1891,8 +1920,8 @@ a.channel-card:active {
    ========================================================================== */
 .toast-region {
   position: fixed;
+  top: calc(var(--header-h) + 0.85rem);
   right: 1.25rem;
-  bottom: 1.25rem;
   z-index: 600;
   display: flex;
   flex-direction: column;
@@ -1905,7 +1934,7 @@ a.channel-card:active {
   display: inline-flex;
   align-items: center;
   gap: 0.65rem;
-  max-width: 340px;
+  max-width: 360px;
   padding: 0.8rem 1.1rem;
   background-color: var(--ink);
   color: var(--surface);
@@ -1914,6 +1943,7 @@ a.channel-card:active {
   font-family: var(--font-mono);
   font-size: 0.84rem;
   font-weight: 700;
+  cursor: pointer;
   animation: toastSlideIn var(--dur-mid) var(--ease-snappy);
 }
 
@@ -1925,7 +1955,7 @@ a.channel-card:active {
 
 .toast.is-leaving {
   opacity: 0;
-  transform: translateY(8px);
+  transform: translateY(-8px);
   transition:
     opacity var(--dur-fast) ease,
     transform var(--dur-fast) ease;
@@ -1934,7 +1964,7 @@ a.channel-card:active {
 @keyframes toastSlideIn {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(-12px);
   }
   to {
     opacity: 1;

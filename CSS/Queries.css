@@ -223,6 +223,16 @@
     min-height: 46px;
   }
 
+  .error-actions {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .error-actions .btn {
+    width: 100%;
+    min-height: 40px;
+  }
+
   .footer-inner {
     align-items: center;
     text-align: center;
@@ -233,9 +243,10 @@
   }
 
   .toast-region {
+    top: calc(var(--header-h) + 0.65rem);
     left: 1rem;
     right: 1rem;
-    bottom: 1rem;
+    bottom: auto;
   }
 
   .toast {

@@ -22,6 +22,14 @@
     const toast = document.createElement("div");
     toast.className = variant === "error" ? "toast toast--error" : "toast";
     toast.textContent = message;
+    toast.title = "Click to dismiss";
+    toast.addEventListener("click", () => {
+      if (activeToastTimer) {
+        window.clearTimeout(activeToastTimer);
+        activeToastTimer = null;
+      }
+      toast.remove();
+    });
     toastRegion.appendChild(toast);
 
     activeToastTimer = window.setTimeout(() => {
@@ -519,7 +527,9 @@
   const messageCount = document.getElementById("message-count");
   const submitBtn = document.getElementById("form-submit-btn");
   const resetBtn = document.getElementById("form-reset-btn");
+  const formStatusNote = document.getElementById("form-status-note");
   const formErrorPanel = document.getElementById("form-error");
+  const formErrorBadge = document.getElementById("form-error-badge");
   const formErrorMessage = document.getElementById("form-error-message");
   const retrySendBtn = document.getElementById("retry-send-btn");
   const formSuccess = document.getElementById("form-success");
@@ -530,18 +540,40 @@
 
   const emailApi = window.PortfolioEmail;
 
-  if (contactForm && nameInput && emailInput && messageInput && emailApi) {
-    const emailSender = emailApi.createEmailSender({
-      endpoint:
-        contactForm.dataset.emailEndpoint ||
-        emailApi.DEFAULT_EMAIL_CONFIG.endpoint,
-      recipient:
-        contactForm.dataset.recipientEmail ||
-        emailApi.DEFAULT_EMAIL_CONFIG.recipient,
-    });
+  if (contactForm && nameInput && emailInput && messageInput) {
+    const defaultRecipient =
+      contactForm.dataset.recipientEmail || "theaminak@gmail.com";
+
+    const emailSender = emailApi
+      ? emailApi.createEmailSender({
+          endpoint:
+            contactForm.dataset.emailEndpoint ||
+            emailApi.DEFAULT_EMAIL_CONFIG.endpoint,
+          recipient: defaultRecipient,
+          requestFormat: contactForm.dataset.emailFormat || "form",
+        })
+      : null;
 
     let lastDraftPlainText = "";
     let hasAttemptedSubmit = false;
+    let slowNoticeTimer = null;
+    let suppressBlurValidation = false;
+
+    [resetBtn, submitBtn].forEach((actionBtn) => {
+      if (!actionBtn) return;
+      actionBtn.addEventListener("pointerdown", () => {
+        suppressBlurValidation = true;
+        window.setTimeout(() => {
+          suppressBlurValidation = false;
+        }, 300);
+      });
+    });
+
+    function shouldSkipBlur(event) {
+      if (suppressBlurValidation) return true;
+      const next = event && event.relatedTarget;
+      return Boolean(next && (next === resetBtn || next === submitBtn));
+    }
 
     function setFieldError(input, errorId, message) {
       const errorEl = document.getElementById(errorId);
@@ -559,12 +591,25 @@
     }
 
     function clearDeliveryError() {
-      if (formErrorPanel) formErrorPanel.hidden = true;
+      if (formErrorPanel) {
+        formErrorPanel.hidden = true;
+        formErrorPanel.classList.remove("form-error-panel--info");
+      }
     }
 
     function showDeliveryError(result) {
+      const isInfoNotice =
+        result.code === "DUPLICATE_SUBMISSION" ||
+        result.code === "ACTIVATION_REQUIRED" ||
+        result.code === "FILE_PROTOCOL" ||
+        result.code === "WEB_SERVER_REQUIRED";
+
+      if (formErrorBadge) {
+        formErrorBadge.textContent = result.badge || "DELIVERY FAILED";
+      }
       if (formErrorMessage) {
-        formErrorMessage.textContent = result.message;
+        formErrorMessage.textContent =
+          result.message || "We could not deliver your message right now.";
       }
       if (mailtoFallbackLink && result.mailtoHref) {
         mailtoFallbackLink.href = result.mailtoHref;
@@ -572,12 +617,24 @@
       if (result.plainDraft) {
         lastDraftPlainText = result.plainDraft;
       }
+      if (retrySendBtn) {
+        retrySendBtn.hidden = result.retryable === false;
+      }
       if (formErrorPanel) {
+        formErrorPanel.classList.toggle("form-error-panel--info", isInfoNotice);
         formErrorPanel.hidden = false;
       }
     }
 
     function setFormLoading(loading) {
+      if (slowNoticeTimer) {
+        window.clearTimeout(slowNoticeTimer);
+        slowNoticeTimer = null;
+      }
+      if (formStatusNote) {
+        formStatusNote.hidden = true;
+      }
+
       contactForm.setAttribute("aria-busy", String(loading));
       nameInput.disabled = loading;
       emailInput.disabled = loading;
@@ -590,6 +647,12 @@
         submitBtn.classList.toggle("is-loading", loading);
         if (loading) {
           submitBtn.textContent = "Sending...";
+          slowNoticeTimer = window.setTimeout(() => {
+            if (emailSender && emailSender.isBusy()) {
+              submitBtn.textContent = "Still sending...";
+              if (formStatusNote) formStatusNote.hidden = false;
+            }
+          }, 4000);
         } else {
           submitBtn.innerHTML =
             'Send Message <span aria-hidden="true">&rarr;</span>';
@@ -598,6 +661,26 @@
     }
 
     function validateSingleField(fieldName) {
+      if (!emailApi) {
+        if (fieldName === "name") {
+          const msg = nameInput.value.trim().length < 2 ? "Please enter your name." : "";
+          setFieldError(nameInput, "name-error", msg);
+          return !msg;
+        }
+        if (fieldName === "email") {
+          const val = emailInput.value.trim();
+          const msg = !val || !val.includes("@") ? "Please enter a valid email address." : "";
+          setFieldError(emailInput, "email-error", msg);
+          return !msg;
+        }
+        if (fieldName === "message") {
+          const msg = messageInput.value.trim().length < 10 ? "Message should be at least 10 characters." : "";
+          setFieldError(messageInput, "message-error", msg);
+          return !msg;
+        }
+        return true;
+      }
+
       if (fieldName === "name") {
         const msg = emailApi.validateNameValue(nameInput.value);
         setFieldError(nameInput, "name-error", msg);
@@ -616,24 +699,36 @@
       return true;
     }
 
-    function updateCharCounter() {
+    function updateCharCounter(overrideLen) {
       if (!messageCount) return;
-      messageCount.textContent = `${messageInput.value.length} / 500`;
+      const len =
+        typeof overrideLen === "number"
+          ? overrideLen
+          : messageInput.value.replace(/\r\n/g, "\n").length;
+      messageCount.textContent = `${len} / 500`;
+      messageCount.classList.toggle("is-near-limit", len >= 450);
     }
 
-    nameInput.addEventListener("blur", () => {
+    // Sync counter immediately on load and browser bfcache restore
+    updateCharCounter();
+    window.addEventListener("pageshow", () => updateCharCounter());
+
+    nameInput.addEventListener("blur", (event) => {
+      if (shouldSkipBlur(event)) return;
       if (hasAttemptedSubmit || nameInput.dataset.dirty === "true") {
         validateSingleField("name");
       }
     });
 
-    emailInput.addEventListener("blur", () => {
+    emailInput.addEventListener("blur", (event) => {
+      if (shouldSkipBlur(event)) return;
       if (hasAttemptedSubmit || emailInput.dataset.dirty === "true") {
         validateSingleField("email");
       }
     });
 
-    messageInput.addEventListener("blur", () => {
+    messageInput.addEventListener("blur", (event) => {
+      if (shouldSkipBlur(event)) return;
       if (hasAttemptedSubmit || messageInput.dataset.dirty === "true") {
         validateSingleField("message");
       }
@@ -664,20 +759,26 @@
       }
     });
 
+    messageInput.addEventListener("change", () => updateCharCounter());
+
     contactForm.addEventListener("reset", () => {
       hasAttemptedSubmit = false;
+      lastDraftPlainText = "";
       delete nameInput.dataset.dirty;
       delete emailInput.dataset.dirty;
       delete messageInput.dataset.dirty;
       setFieldError(nameInput, "name-error", "");
       setFieldError(emailInput, "email-error", "");
       setFieldError(messageInput, "message-error", "");
+      if (mailtoFallbackLink) {
+        mailtoFallbackLink.href = `mailto:${defaultRecipient}`;
+      }
       clearDeliveryError();
-      window.setTimeout(updateCharCounter, 0);
+      updateCharCounter(0);
     });
 
     async function handleSend() {
-      if (emailSender.isBusy()) return;
+      if (emailSender && emailSender.isBusy()) return;
 
       hasAttemptedSubmit = true;
       clearDeliveryError();
@@ -693,16 +794,40 @@
         return;
       }
 
+      if (!emailSender) {
+        const senderName = nameInput.value.trim();
+        const senderEmail = emailInput.value.trim();
+        const senderMessage = messageInput.value.trim();
+        const subject = `Portfolio message from ${senderName}`;
+        const body = `Hi Amin,\n\n${senderMessage}\n\n— ${senderName} (${senderEmail})`;
+        showDeliveryError({
+          code: "UNAVAILABLE",
+          badge: "UNAVAILABLE",
+          retryable: false,
+          message:
+            "Direct email service failed to load. Use the email app or copy fallback below.",
+          mailtoHref: `mailto:${defaultRecipient}?subject=${encodeURIComponent(
+            subject
+          )}&body=${encodeURIComponent(body)}`,
+          plainDraft: `To: ${defaultRecipient}\nSubject: ${subject}\n\n${body}`,
+        });
+        showToast("Email service unavailable — fallback ready", "error");
+        return;
+      }
+
       setFormLoading(true);
+      let result;
 
-      const result = await emailSender.send({
-        name: nameInput.value,
-        email: emailInput.value,
-        message: messageInput.value,
-        honey: honeyInput ? honeyInput.value : "",
-      });
-
-      setFormLoading(false);
+      try {
+        result = await emailSender.send({
+          name: nameInput.value,
+          email: emailInput.value,
+          message: messageInput.value,
+          honey: honeyInput ? honeyInput.value : "",
+        });
+      } finally {
+        setFormLoading(false);
+      }
 
       if (result.ok) {
         const senderEmail = emailInput.value.trim();
@@ -738,7 +863,9 @@
       showToast(
         result.code === "DUPLICATE_SUBMISSION"
           ? "Message was already sent recently"
-          : "Failed to send message — fallback options ready",
+          : result.code === "ACTIVATION_REQUIRED"
+            ? "Owner activation pending — fallback ready"
+            : "Failed to send message — fallback options ready",
         "error"
       );
     }
