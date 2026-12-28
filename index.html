@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Amin Abbasi — Front-end & aspiring full-stack developer building crisp web interfaces and practical projects with HTML, CSS, and JavaScript."
+      content="Amin Abbasi — Front-end & aspiring full-stack developer building crisp web interfaces and learning backend development with Node.js."
     />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta
@@ -161,7 +161,7 @@
               </div>
               <div class="metric-box metric-box--accent">
                 <dt class="metric-label">Focus</dt>
-                <dd class="metric-value">Web UI</dd>
+                <dd class="metric-value" data-focus-value>Node.js</dd>
               </div>
             </dl>
           </div>
@@ -201,7 +201,7 @@
                     aria-controls="code-panel"
                     data-code-tab="roadmap"
                   >
-                    roadmap.json
+                    roadmap.js
                   </button>
                 </div>
 
@@ -224,10 +224,11 @@
                 <pre class="code-pre"><code id="code-display"><span class="code-line"><span class="ln">01</span><span class="tok-kw">const</span> developer <span class="tok-op">=</span> &#123;</span>
 <span class="code-line"><span class="ln">02</span>  name<span class="tok-op">:</span> <span class="tok-str">"Amin"</span>,</span>
 <span class="code-line"><span class="ln">03</span>  role<span class="tok-op">:</span> <span class="tok-str">"Full-stack developer"</span>,</span>
-<span class="code-line"><span class="ln">04</span>  skills<span class="tok-op">:</span> [<span class="tok-str">"HTML"</span>, <span class="tok-str">"CSS"</span>, <span class="tok-str">"JavaScript"</span>],</span>
-<span class="code-line"><span class="ln">05</span>  tools<span class="tok-op">:</span> [<span class="tok-str">"Git"</span>, <span class="tok-str">"GitHub"</span>],</span>
-<span class="code-line"><span class="ln">06</span>  learning<span class="tok-op">:</span> <span class="tok-bool">true</span></span>
-<span class="code-line"><span class="ln">07</span>&#125;;</span></code></pre>
+<span class="code-line"><span class="ln">04</span>  focus<span class="tok-op">:</span> <span class="tok-str">"Node.js"</span>,</span>
+<span class="code-line"><span class="ln">05</span>  skills<span class="tok-op">:</span> [<span class="tok-str">"HTML"</span>, <span class="tok-str">"CSS"</span>, <span class="tok-str">"JavaScript"</span>],</span>
+<span class="code-line"><span class="ln">06</span>  tools<span class="tok-op">:</span> [<span class="tok-str">"Git"</span>, <span class="tok-str">"GitHub"</span>],</span>
+<span class="code-line"><span class="ln">07</span>  learning<span class="tok-op">:</span> <span class="tok-bool">true</span></span>
+<span class="code-line"><span class="ln">08</span>&#125;;</span></code></pre>
               </div>
 
               <div class="code-terminal" id="code-output" aria-live="polite" hidden>
@@ -254,6 +255,8 @@
       <div class="ticker-band" aria-hidden="true">
         <div class="ticker-track">
           <div class="ticker-group">
+            <span>NODE.JS</span>
+            <span class="ticker-sep">&#9632;</span>
             <span>HTML5</span>
             <span class="ticker-sep">&#9632;</span>
             <span>CSS3</span>
@@ -270,6 +273,8 @@
             <span class="ticker-sep">&#9632;</span>
           </div>
           <div class="ticker-group">
+            <span>NODE.JS</span>
+            <span class="ticker-sep">&#9632;</span>
             <span>HTML5</span>
             <span class="ticker-sep">&#9632;</span>
             <span>CSS3</span>
@@ -671,18 +676,86 @@
               </article>
 
               <!-- Editorial Highlight Card -->
-              <aside class="skill-callout reveal" aria-label="Learning mindset">
-                <span class="callout-eyebrow">Always Shipping</span>
-                <h3 class="callout-title">Road to Full-Stack</h3>
-                <p class="callout-desc">
-                  Sharpening frontend fundamentals first — mastering clean
-                  JavaScript, responsive architecture, and UI engineering before
-                  expanding deeper into backend systems.
+              <aside class="skill-callout reveal" aria-label="Primary learning focus">
+                <span class="callout-eyebrow">
+                  Primary Focus: <span data-focus-value>Node.js</span>
+                </span>
+                <h3 class="callout-title" data-focus-tagline>
+                  Backend Development with Node.js
+                </h3>
+                <p class="callout-desc" data-focus-summary>
+                  Structured backend learning path moving from Node.js runtime
+                  internals and core modules to Express REST APIs, databases,
+                  authentication, and practical projects.
                 </p>
-                <a href="#contact" class="btn btn-dark btn-sm">
-                  Connect With Me <span aria-hidden="true">&rarr;</span>
-                </a>
+                <div class="callout-actions">
+                  <a href="#nodejs-roadmap" class="btn btn-dark btn-sm">
+                    View Roadmap <span aria-hidden="true">&darr;</span>
+                  </a>
+                  <a href="#contact" class="btn btn-surface btn-sm">
+                    Connect <span aria-hidden="true">&rarr;</span>
+                  </a>
+                </div>
               </aside>
+            </div>
+
+            <!-- Synchronized Node.js Focus Roadmap (populated from JS/roadmap.js) -->
+            <div
+              class="roadmap-panel reveal"
+              id="nodejs-roadmap"
+              aria-labelledby="roadmap-heading"
+            >
+              <div class="roadmap-panel-header">
+                <div class="roadmap-heading-group">
+                  <span class="roadmap-eyebrow">
+                    Focus Roadmap &middot;
+                    <span data-focus-value>Node.js</span>
+                  </span>
+                  <h3 class="roadmap-title" id="roadmap-heading">
+                    Node.js Learning Path
+                  </h3>
+                  <p class="roadmap-subtitle" data-focus-summary>
+                    Structured backend learning path moving from Node.js runtime
+                    internals and core modules to Express REST APIs, databases,
+                    authentication, and practical projects.
+                  </p>
+                </div>
+                <div class="roadmap-stats" aria-label="Roadmap overview">
+                  <span class="roadmap-stat-pill" id="roadmap-phase-count">
+                    4 Phases
+                  </span>
+                  <span class="roadmap-stat-pill roadmap-stat-pill--accent" id="roadmap-topic-count">
+                    15 Topics
+                  </span>
+                </div>
+              </div>
+
+              <div
+                class="filter-bar roadmap-filters"
+                id="roadmap-filters"
+                role="group"
+                aria-label="Filter Node.js roadmap by phase"
+              >
+                <button
+                  type="button"
+                  class="filter-pill is-active"
+                  data-roadmap-phase="all"
+                  aria-pressed="true"
+                >
+                  All Phases <span class="pill-count">15</span>
+                </button>
+              </div>
+
+              <div class="roadmap-phases-grid" id="roadmap-phases-grid">
+                <noscript>
+                  <p class="roadmap-fallback">
+                    Enable JavaScript to browse the interactive 4-phase,
+                    15-topic Node.js backend learning roadmap (Runtime, Core
+                    APIs &amp; Event Loop, Express REST APIs, Databases &amp;
+                    Authentication).
+                  </p>
+                </noscript>
+              </div>
             </div>
           </div>
         </div>
@@ -1097,6 +1170,7 @@
       aria-atomic="true"
     ></div>
 
+    <script src="JS/roadmap.js"></script>
     <script src="JS/email-service.js"></script>
     <script src="JS/script.js"></script>
   </body>
