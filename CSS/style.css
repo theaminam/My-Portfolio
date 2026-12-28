@@ -95,6 +95,10 @@
   padding: 0;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html {
   scroll-behavior: smooth;
   scroll-padding-top: calc(var(--header-h) + 20px);
@@ -281,8 +285,24 @@ ol {
 }
 
 .btn.is-loading {
-  opacity: 0.8;
+  opacity: 0.88;
   cursor: wait;
+}
+
+.btn.is-loading::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border: 2.5px solid var(--ink);
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: btnSpin 0.65s linear infinite;
+}
+
+@keyframes btnSpin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .ext-arrow {
@@ -1444,6 +1464,15 @@ a.channel-card:active {
   gap: 1.15rem;
 }
 
+.sr-honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
 .form-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1510,6 +1539,11 @@ a.channel-card:active {
   border-color: var(--danger);
 }
 
+.field-input:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
 .field-textarea {
   resize: vertical;
   min-height: 118px;
@@ -1524,6 +1558,42 @@ a.channel-card:active {
 
 .field-error[hidden] {
   display: none;
+}
+
+/* Delivery Error Panel */
+.form-error-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 1.1rem 1.15rem;
+  background-color: var(--danger-bg);
+  border: var(--border);
+  box-shadow: 4px 4px 0 var(--danger);
+}
+
+.error-badge {
+  padding: 0.18rem 0.55rem;
+  background-color: var(--danger);
+  color: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.error-desc {
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: var(--danger-text);
+  line-height: 1.5;
+}
+
+.error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding-top: 0.15rem;
 }
 
 .form-actions {

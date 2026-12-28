@@ -766,10 +766,30 @@
             <div class="contact-form-card reveal">
               <div class="form-card-header">
                 <h3>Quick Message</h3>
-                <span class="form-hint">Opens in your email app or copies cleanly</span>
+                <span class="form-hint"
+                  >Sends directly to my inbox &middot; email fallback included</span
+                >
               </div>
 
-              <form id="contact-form" class="contact-form" novalidate>
+              <form
+                id="contact-form"
+                class="contact-form"
+                data-email-endpoint="https://formsubmit.co/ajax/theaminak@gmail.com"
+                data-recipient-email="theaminak@gmail.com"
+                novalidate
+              >
+                <!-- Hidden anti-spam honeypot field -->
+                <div class="sr-honeypot" aria-hidden="true">
+                  <label for="contact-honey">Leave this field empty</label>
+                  <input
+                    type="text"
+                    id="contact-honey"
+                    name="_honey"
+                    tabindex="-1"
+                    autocomplete="off"
+                  />
+                </div>
+
                 <div class="form-row">
                   <div class="form-field">
                     <label for="contact-name" class="field-label">
@@ -780,6 +800,7 @@
                       id="contact-name"
                       name="name"
                       class="field-input"
+                      maxlength="80"
                       placeholder="Alex Mercer"
                       autocomplete="name"
                       required
@@ -802,6 +823,7 @@
                       id="contact-email"
                       name="email"
                       class="field-input"
+                      maxlength="254"
                       placeholder="alex@example.com"
                       autocomplete="email"
                       required
@@ -841,13 +863,50 @@
                   ></p>
                 </div>
 
+                <!-- Delivery Error Panel (only shown on failed email delivery) -->
+                <div
+                  class="form-error-panel"
+                  id="form-error"
+                  role="alert"
+                  aria-live="assertive"
+                  hidden
+                >
+                  <div class="error-badge">DELIVERY FAILED</div>
+                  <p class="error-desc" id="form-error-message">
+                    We could not deliver your message right now.
+                  </p>
+                  <div class="error-actions">
+                    <button
+                      type="button"
+                      class="btn btn-primary btn-xs"
+                      id="retry-send-btn"
+                    >
+                      Try Again
+                    </button>
+                    <a
+                      href="mailto:theaminak@gmail.com"
+                      class="btn btn-surface btn-xs"
+                      id="mailto-fallback-link"
+                    >
+                      Open Email App <span aria-hidden="true">&nearr;</span>
+                    </a>
+                    <button
+                      type="button"
+                      class="btn btn-surface btn-xs"
+                      id="copy-draft-btn"
+                    >
+                      Copy Message
+                    </button>
+                  </div>
+                </div>
+
                 <div class="form-actions">
                   <button
                     type="submit"
                     class="btn btn-primary btn-md"
                     id="form-submit-btn"
                   >
-                    Prepare Email <span aria-hidden="true">&rarr;</span>
+                    Send Message <span aria-hidden="true">&rarr;</span>
                   </button>
                   <button
                     type="reset"
@@ -859,7 +918,7 @@
                 </div>
               </form>
 
-              <!-- Success State -->
+              <!-- Success State (only shown after verified provider delivery) -->
               <div
                 class="form-success"
                 id="form-success"
@@ -867,33 +926,19 @@
                 aria-live="polite"
                 hidden
               >
-                <div class="success-badge">READY TO SEND</div>
-                <h4 class="success-title">Your message draft is ready!</h4>
-                <p class="success-desc">
-                  Your message draft is ready. Launch your email app with
-                  everything pre-filled, or copy the formatted message below.
+                <div class="success-badge">MESSAGE SENT</div>
+                <h4 class="success-title">Thanks! Your message is on its way.</h4>
+                <p class="success-desc" id="form-success-detail">
+                  Your message was delivered successfully. I'll reply as soon as
+                  possible.
                 </p>
                 <div class="success-actions">
-                  <a
-                    href="mailto:theaminak@gmail.com"
+                  <button
+                    type="button"
                     class="btn btn-primary btn-sm"
-                    id="mailto-fallback-link"
-                  >
-                    Open Email App <span aria-hidden="true">&nearr;</span>
-                  </a>
-                  <button
-                    type="button"
-                    class="btn btn-surface btn-sm"
-                    id="copy-draft-btn"
-                  >
-                    Copy Message
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn-surface btn-sm"
                     id="new-message-btn"
                   >
-                    Write Another
+                    Send Another Message
                   </button>
                 </div>
               </div>
@@ -981,7 +1026,6 @@
 
         <div class="modal-footer">
           <a
-            href="#"
             target="_blank"
             rel="noopener noreferrer"
             class="btn btn-primary btn-sm"
@@ -990,7 +1034,6 @@
             Visit Live Site <span aria-hidden="true">&nearr;</span>
           </a>
           <a
-            href="#"
             target="_blank"
             rel="noopener noreferrer"
             class="btn btn-surface btn-sm"
@@ -1010,6 +1053,7 @@
       aria-atomic="true"
     ></div>
 
+    <script src="JS/email-service.js"></script>
     <script src="JS/script.js"></script>
   </body>
 </html>

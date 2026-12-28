@@ -4,7 +4,7 @@
   document.documentElement.classList.add("js-enabled");
 
   /* ========================================================================
-     1. Toast Notification System
+     1. Toast Notification System & Reliable Clipboard Helper
      ======================================================================== */
   const toastRegion = document.getElementById("toast-region");
   let activeToastTimer = null;
@@ -20,8 +20,7 @@
     toastRegion.innerHTML = "";
 
     const toast = document.createElement("div");
-    toast.className =
-      variant === "error" ? "toast toast--error" : "toast";
+    toast.className = variant === "error" ? "toast toast--error" : "toast";
     toast.textContent = message;
     toastRegion.appendChild(toast);
 
@@ -30,13 +29,13 @@
       window.setTimeout(() => {
         if (toast.parentNode) toast.remove();
       }, 180);
-    }, 2800);
+    }, 3000);
   }
 
   async function copyToClipboard(text) {
     if (navigator.clipboard && window.isSecureContext) {
       await navigator.clipboard.writeText(text);
-      return true;
+      return;
     }
 
     const helper = document.createElement("textarea");
@@ -48,7 +47,9 @@
     helper.select();
     const ok = document.execCommand("copy");
     helper.remove();
-    return ok;
+    if (!ok) {
+      throw new Error("Clipboard copy command failed");
+    }
   }
 
   /* ========================================================================
@@ -111,16 +112,8 @@
     });
   }
 
-  if (siteHeader) {
-    const syncHeaderShadow = () => {
-      siteHeader.classList.toggle("is-scrolled", window.scrollY > 10);
-    };
-    syncHeaderShadow();
-    window.addEventListener("scroll", syncHeaderShadow, { passive: true });
-  }
-
   /* ========================================================================
-     3. Active Navigation Scroll Spy
+     3. Active Navigation Scroll Spy (with Top/Bottom Edge Accuracy)
      ======================================================================== */
   const navLinks = Array.from(document.querySelectorAll("[data-nav-section]"));
   const sections = navLinks
@@ -139,9 +132,28 @@
     });
   }
 
+  navLinks.forEach((link) => {
+    link.addEventListener("click", () => {
+      if (link.dataset.navSection) {
+        setActiveNav(link.dataset.navSection);
+      }
+    });
+  });
+
   if ("IntersectionObserver" in window && sections.length > 0) {
     const navObserver = new IntersectionObserver(
       (entries) => {
+        const atBottom =
+          window.innerHeight + window.scrollY >=
+          document.documentElement.scrollHeight - 24;
+        if (atBottom) {
+          setActiveNav(sections[sections.length - 1].id);
+          return;
+        }
+        if (window.scrollY < 80) {
+          setActiveNav(sections[0].id);
+          return;
+        }
         const visible = entries
           .filter((entry) => entry.isIntersecting)
           .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
@@ -150,7 +162,7 @@
         }
       },
       {
-        rootMargin: "-25% 0px -55% 0px",
+        rootMargin: "-20% 0px -50% 0px",
         threshold: [0.1, 0.35, 0.6],
       }
     );
@@ -158,8 +170,26 @@
     sections.forEach((section) => navObserver.observe(section));
   }
 
+  const syncScrollStates = () => {
+    if (siteHeader) {
+      siteHeader.classList.toggle("is-scrolled", window.scrollY > 10);
+    }
+    if (sections.length === 0) return;
+
+    if (window.scrollY < 80) {
+      setActiveNav(sections[0].id);
+    } else if (
+      window.innerHeight + window.scrollY >=
+      document.documentElement.scrollHeight - 24
+    ) {
+      setActiveNav(sections[sections.length - 1].id);
+    }
+  };
+  syncScrollStates();
+  window.addEventListener("scroll", syncScrollStates, { passive: true });
+
   /* ========================================================================
-     4. Interactive Code Window (Tabs, Copy, Simulated Run)
+     4. Interactive Code Window (Tabs + Keyboard Nav, Copy, Simulated Run)
      ======================================================================== */
   const codeDisplay = document.getElementById("code-display");
   const codePanel = document.getElementById("code-panel");
@@ -182,7 +212,7 @@
 <span class="code-line"><span class="ln">06</span>  learning<span class="tok-op">:</span> <span class="tok-bool">true</span></span>
 <span class="code-line"><span class="ln">07</span>};</span>`,
       output:
-        'Amin Abbasi — ready to build! Stack: HTML, CSS, JavaScript, Git, GitHub (learning: true)',
+        "Amin Abbasi — ready to build! Stack: HTML, CSS, JavaScript, Git, GitHub (learning: true)",
     },
     roadmap: {
       raw: `{\n  "focus": "Clean responsive UI & JS",\n  "method": "Build, break, improve",\n  "liveProjects": 2,\n  "openToCollaborate": true\n}`,
@@ -193,32 +223,59 @@
 <span class="code-line"><span class="ln">05</span>  <span class="tok-key">"openToCollaborate"</span><span class="tok-op">:</span> <span class="tok-bool">true</span></span>
 <span class="code-line"><span class="ln">06</span>}</span>`,
       output:
-        'Roadmap loaded: 2 live projects deployed — always building the next experiment.',
+        "Roadmap loaded: 2 live projects deployed — always building the next experiment.",
     },
   };
 
   let activeCodeTab = "developer";
+  let copyCodeTimer = null;
 
-  codeTabs.forEach((tab) => {
-    tab.addEventListener("click", () => {
-      const key = tab.dataset.codeTab;
-      if (!CODE_SNIPPETS[key] || !codeDisplay) return;
+  function activateCodeTab(tab, shouldFocus = false) {
+    const key = tab.dataset.codeTab;
+    if (!CODE_SNIPPETS[key] || !codeDisplay) return;
 
-      activeCodeTab = key;
-      codeDisplay.innerHTML = CODE_SNIPPETS[key].html;
+    activeCodeTab = key;
+    codeDisplay.innerHTML = CODE_SNIPPETS[key].html;
 
-      codeTabs.forEach((item) => {
-        const selected = item === tab;
-        item.classList.toggle("is-active", selected);
-        item.setAttribute("aria-selected", String(selected));
-      });
+    codeTabs.forEach((item) => {
+      const selected = item === tab;
+      item.classList.toggle("is-active", selected);
+      item.setAttribute("aria-selected", String(selected));
+      item.setAttribute("tabindex", selected ? "0" : "-1");
+    });
 
-      if (codePanel) {
-        codePanel.setAttribute("aria-labelledby", tab.id);
-      }
+    if (codePanel) {
+      codePanel.setAttribute("aria-labelledby", tab.id);
+    }
 
-      if (codeOutput && !codeOutput.hidden && terminalText) {
-        terminalText.textContent = CODE_SNIPPETS[key].output;
+    if (codeOutput && !codeOutput.hidden && terminalText) {
+      terminalText.textContent = CODE_SNIPPETS[key].output;
+    }
+
+    if (shouldFocus) {
+      tab.focus();
+    }
+  }
+
+  codeTabs.forEach((tab, index) => {
+    tab.setAttribute("tabindex", tab.classList.contains("is-active") ? "0" : "-1");
+    tab.addEventListener("click", () => activateCodeTab(tab));
+    tab.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowRight") {
+        event.preventDefault();
+        activateCodeTab(codeTabs[(index + 1) % codeTabs.length], true);
+      } else if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        activateCodeTab(
+          codeTabs[(index - 1 + codeTabs.length) % codeTabs.length],
+          true
+        );
+      } else if (event.key === "Home") {
+        event.preventDefault();
+        activateCodeTab(codeTabs[0], true);
+      } else if (event.key === "End") {
+        event.preventDefault();
+        activateCodeTab(codeTabs[codeTabs.length - 1], true);
       }
     });
   });
@@ -227,10 +284,12 @@
     copyCodeBtn.addEventListener("click", async () => {
       try {
         await copyToClipboard(CODE_SNIPPETS[activeCodeTab].raw);
+        if (copyCodeTimer) window.clearTimeout(copyCodeTimer);
         copyCodeBtn.textContent = "Copied!";
         showToast("Code snippet copied to clipboard");
-        window.setTimeout(() => {
+        copyCodeTimer = window.setTimeout(() => {
           copyCodeBtn.textContent = "Copy";
+          copyCodeTimer = null;
         }, 1600);
       } catch {
         showToast("Unable to copy snippet", "error");
@@ -247,7 +306,7 @@
   }
 
   /* ========================================================================
-     5. Project Filters & Accessible Details Modal
+     5. Project Filters & Accessible Details Modal (with Focus Trap)
      ======================================================================== */
   const filterPills = Array.from(
     document.querySelectorAll("[data-project-filter]")
@@ -285,7 +344,7 @@
       highlights: [
         "Responsive Neo-Brutalist layout tuned for mobile, tablet, and desktop",
         "Interactive code preview window with tabs, clipboard copy, and live output",
-        "Accessible navigation drawer, project filters, modal dialog, and validated contact composer",
+        "Accessible navigation drawer, project filters, modal dialog, and direct email contact form",
       ],
       tags: ["HTML5", "CSS3", "JavaScript", "GitHub Pages"],
       liveUrl: "https://theaminam.github.io/My-Portfolio/",
@@ -308,6 +367,9 @@
   };
 
   const modalBackdrop = document.getElementById("project-modal");
+  const modalCard = modalBackdrop
+    ? modalBackdrop.querySelector(".modal-card")
+    : null;
   const modalCloseBtn = document.getElementById("modal-close-btn");
   const modalStatus = document.getElementById("modal-status");
   const modalTitle = document.getElementById("modal-title");
@@ -319,10 +381,20 @@
 
   let lastFocusedTrigger = null;
 
+  function getFocusableElements(container) {
+    if (!container) return [];
+    return Array.from(
+      container.querySelectorAll(
+        'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )
+    ).filter((el) => !el.hidden && el.offsetParent !== null);
+  }
+
   function openProjectModal(projectId, triggerEl) {
     const data = PROJECT_DETAILS[projectId];
     if (!data || !modalBackdrop) return;
 
+    setMenuOpen(false);
     lastFocusedTrigger = triggerEl || document.activeElement;
 
     modalStatus.textContent = data.status;
@@ -379,26 +451,56 @@
     });
 
     document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && !modalBackdrop.hidden) {
+      if (modalBackdrop.hidden) return;
+
+      if (event.key === "Escape") {
         closeProjectModal();
+        return;
+      }
+
+      if (event.key === "Tab" && modalCard) {
+        const focusables = getFocusableElements(modalCard);
+        if (focusables.length === 0) return;
+
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+
+        if (event.shiftKey) {
+          if (
+            document.activeElement === first ||
+            !modalCard.contains(document.activeElement)
+          ) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else if (
+          document.activeElement === last ||
+          !modalCard.contains(document.activeElement)
+        ) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     });
   }
 
   /* ========================================================================
-     6. Copy Email Button
+     6. Copy Email Button (Race-Safe)
      ======================================================================== */
   const copyEmailBtn = document.getElementById("copy-email-btn");
+  let copyEmailTimer = null;
 
   if (copyEmailBtn) {
     copyEmailBtn.addEventListener("click", async () => {
       const email = copyEmailBtn.dataset.copyValue || "theaminak@gmail.com";
       try {
         await copyToClipboard(email);
+        if (copyEmailTimer) window.clearTimeout(copyEmailTimer);
         copyEmailBtn.textContent = "Copied!";
         showToast("Copied " + email);
-        window.setTimeout(() => {
+        copyEmailTimer = window.setTimeout(() => {
           copyEmailBtn.textContent = "Copy";
+          copyEmailTimer = null;
         }, 1800);
       } catch {
         showToast("Could not copy email address", "error");
@@ -407,135 +509,158 @@
   }
 
   /* ========================================================================
-     7. Contact Form Validation & Mailto / Clipboard Composer
+     7. Direct Email Contact Form (AJAX Delivery + Validation + Fallbacks)
      ======================================================================== */
   const contactForm = document.getElementById("contact-form");
   const nameInput = document.getElementById("contact-name");
   const emailInput = document.getElementById("contact-email");
   const messageInput = document.getElementById("contact-message");
+  const honeyInput = document.getElementById("contact-honey");
   const messageCount = document.getElementById("message-count");
   const submitBtn = document.getElementById("form-submit-btn");
+  const resetBtn = document.getElementById("form-reset-btn");
+  const formErrorPanel = document.getElementById("form-error");
+  const formErrorMessage = document.getElementById("form-error-message");
+  const retrySendBtn = document.getElementById("retry-send-btn");
   const formSuccess = document.getElementById("form-success");
+  const formSuccessDetail = document.getElementById("form-success-detail");
   const mailtoFallbackLink = document.getElementById("mailto-fallback-link");
   const copyDraftBtn = document.getElementById("copy-draft-btn");
   const newMessageBtn = document.getElementById("new-message-btn");
 
-  let lastDraftPlainText = "";
-  let hasAttemptedSubmit = false;
+  const emailApi = window.PortfolioEmail;
 
-  function setFieldError(input, errorId, message) {
-    const errorEl = document.getElementById(errorId);
-    if (!input || !errorEl) return;
+  if (contactForm && nameInput && emailInput && messageInput && emailApi) {
+    const emailSender = emailApi.createEmailSender({
+      endpoint:
+        contactForm.dataset.emailEndpoint ||
+        emailApi.DEFAULT_EMAIL_CONFIG.endpoint,
+      recipient:
+        contactForm.dataset.recipientEmail ||
+        emailApi.DEFAULT_EMAIL_CONFIG.recipient,
+    });
 
-    if (message) {
-      input.setAttribute("aria-invalid", "true");
-      errorEl.textContent = message;
-      errorEl.hidden = false;
-    } else {
-      input.removeAttribute("aria-invalid");
-      errorEl.textContent = "";
-      errorEl.hidden = true;
-    }
-  }
+    let lastDraftPlainText = "";
+    let hasAttemptedSubmit = false;
 
-  function validateName() {
-    const val = nameInput.value.trim();
-    if (!val) {
-      setFieldError(nameInput, "name-error", "Please enter your name.");
-      return false;
-    }
-    if (val.length < 2) {
-      setFieldError(
-        nameInput,
-        "name-error",
-        "Name should be at least 2 characters."
-      );
-      return false;
-    }
-    setFieldError(nameInput, "name-error", "");
-    return true;
-  }
+    function setFieldError(input, errorId, message) {
+      const errorEl = document.getElementById(errorId);
+      if (!input || !errorEl) return;
 
-  function validateEmail() {
-    const val = emailInput.value.trim();
-    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-    if (!val) {
-      setFieldError(emailInput, "email-error", "Please enter your email.");
-      return false;
+      if (message) {
+        input.setAttribute("aria-invalid", "true");
+        errorEl.textContent = message;
+        errorEl.hidden = false;
+      } else {
+        input.removeAttribute("aria-invalid");
+        errorEl.textContent = "";
+        errorEl.hidden = true;
+      }
     }
-    if (!emailPattern.test(val)) {
-      setFieldError(
-        emailInput,
-        "email-error",
-        "Please enter a valid email address."
-      );
-      return false;
-    }
-    setFieldError(emailInput, "email-error", "");
-    return true;
-  }
 
-  function validateMessage() {
-    const val = messageInput.value.trim();
-    if (!val) {
-      setFieldError(
-        messageInput,
-        "message-error",
-        "Please write a short message."
-      );
-      return false;
+    function clearDeliveryError() {
+      if (formErrorPanel) formErrorPanel.hidden = true;
     }
-    if (val.length < 10) {
-      setFieldError(
-        messageInput,
-        "message-error",
-        "Message should be at least 10 characters."
-      );
-      return false;
+
+    function showDeliveryError(result) {
+      if (formErrorMessage) {
+        formErrorMessage.textContent = result.message;
+      }
+      if (mailtoFallbackLink && result.mailtoHref) {
+        mailtoFallbackLink.href = result.mailtoHref;
+      }
+      if (result.plainDraft) {
+        lastDraftPlainText = result.plainDraft;
+      }
+      if (formErrorPanel) {
+        formErrorPanel.hidden = false;
+      }
     }
-    setFieldError(messageInput, "message-error", "");
-    return true;
-  }
 
-  function updateCharCounter() {
-    if (!messageInput || !messageCount) return;
-    messageCount.textContent = `${messageInput.value.length} / 500`;
-  }
+    function setFormLoading(loading) {
+      contactForm.setAttribute("aria-busy", String(loading));
+      nameInput.disabled = loading;
+      emailInput.disabled = loading;
+      messageInput.disabled = loading;
+      if (resetBtn) resetBtn.disabled = loading;
+      if (retrySendBtn) retrySendBtn.disabled = loading;
 
-  if (contactForm && nameInput && emailInput && messageInput) {
+      if (submitBtn) {
+        submitBtn.disabled = loading;
+        submitBtn.classList.toggle("is-loading", loading);
+        if (loading) {
+          submitBtn.textContent = "Sending...";
+        } else {
+          submitBtn.innerHTML =
+            'Send Message <span aria-hidden="true">&rarr;</span>';
+        }
+      }
+    }
+
+    function validateSingleField(fieldName) {
+      if (fieldName === "name") {
+        const msg = emailApi.validateNameValue(nameInput.value);
+        setFieldError(nameInput, "name-error", msg);
+        return !msg;
+      }
+      if (fieldName === "email") {
+        const msg = emailApi.validateEmailValue(emailInput.value);
+        setFieldError(emailInput, "email-error", msg);
+        return !msg;
+      }
+      if (fieldName === "message") {
+        const msg = emailApi.validateMessageValue(messageInput.value);
+        setFieldError(messageInput, "message-error", msg);
+        return !msg;
+      }
+      return true;
+    }
+
+    function updateCharCounter() {
+      if (!messageCount) return;
+      messageCount.textContent = `${messageInput.value.length} / 500`;
+    }
+
     nameInput.addEventListener("blur", () => {
       if (hasAttemptedSubmit || nameInput.dataset.dirty === "true") {
-        validateName();
+        validateSingleField("name");
       }
     });
 
     emailInput.addEventListener("blur", () => {
       if (hasAttemptedSubmit || emailInput.dataset.dirty === "true") {
-        validateEmail();
+        validateSingleField("email");
       }
     });
 
     messageInput.addEventListener("blur", () => {
       if (hasAttemptedSubmit || messageInput.dataset.dirty === "true") {
-        validateMessage();
+        validateSingleField("message");
       }
     });
 
     nameInput.addEventListener("input", () => {
       nameInput.dataset.dirty = "true";
-      if (nameInput.getAttribute("aria-invalid") === "true") validateName();
+      clearDeliveryError();
+      if (nameInput.getAttribute("aria-invalid") === "true") {
+        validateSingleField("name");
+      }
     });
 
     emailInput.addEventListener("input", () => {
       emailInput.dataset.dirty = "true";
-      if (emailInput.getAttribute("aria-invalid") === "true") validateEmail();
+      clearDeliveryError();
+      if (emailInput.getAttribute("aria-invalid") === "true") {
+        validateSingleField("email");
+      }
     });
 
     messageInput.addEventListener("input", () => {
       messageInput.dataset.dirty = "true";
+      clearDeliveryError();
       updateCharCounter();
       if (messageInput.getAttribute("aria-invalid") === "true") {
-        validateMessage();
+        validateSingleField("message");
       }
     });
 
@@ -547,16 +672,19 @@
       setFieldError(nameInput, "name-error", "");
       setFieldError(emailInput, "email-error", "");
       setFieldError(messageInput, "message-error", "");
+      clearDeliveryError();
       window.setTimeout(updateCharCounter, 0);
     });
 
-    contactForm.addEventListener("submit", (event) => {
-      event.preventDefault();
-      hasAttemptedSubmit = true;
+    async function handleSend() {
+      if (emailSender.isBusy()) return;
 
-      const validName = validateName();
-      const validEmail = validateEmail();
-      const validMessage = validateMessage();
+      hasAttemptedSubmit = true;
+      clearDeliveryError();
+
+      const validName = validateSingleField("name");
+      const validEmail = validateSingleField("email");
+      const validMessage = validateSingleField("message");
 
       if (!validName || !validEmail || !validMessage) {
         const firstInvalid = contactForm.querySelector('[aria-invalid="true"]');
@@ -565,41 +693,66 @@
         return;
       }
 
-      const senderName = nameInput.value.trim();
-      const senderEmail = emailInput.value.trim();
-      const senderMessage = messageInput.value.trim();
+      setFormLoading(true);
 
-      const subject = `Portfolio message from ${senderName}`;
-      const body = `Hi Amin,\n\n${senderMessage}\n\n— ${senderName} (${senderEmail})`;
-      const mailtoHref = `mailto:theaminak@gmail.com?subject=${encodeURIComponent(
-        subject
-      )}&body=${encodeURIComponent(body)}`;
+      const result = await emailSender.send({
+        name: nameInput.value,
+        email: emailInput.value,
+        message: messageInput.value,
+        honey: honeyInput ? honeyInput.value : "",
+      });
 
-      lastDraftPlainText = `To: theaminak@gmail.com\nSubject: ${subject}\n\n${body}`;
+      setFormLoading(false);
 
-      if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.classList.add("is-loading");
-        submitBtn.textContent = "Preparing...";
-      }
-
-      window.setTimeout(() => {
-        if (mailtoFallbackLink) {
-          mailtoFallbackLink.href = mailtoHref;
+      if (result.ok) {
+        const senderEmail = emailInput.value.trim();
+        if (formSuccessDetail) {
+          formSuccessDetail.textContent = `Your message was sent successfully. I'll get back to you at ${senderEmail}.`;
         }
-
         contactForm.hidden = true;
         if (formSuccess) formSuccess.hidden = false;
+        showToast("Message sent successfully!");
+        return;
+      }
 
-        if (submitBtn) {
-          submitBtn.disabled = false;
-          submitBtn.classList.remove("is-loading");
-          submitBtn.innerHTML = 'Prepare Email <span aria-hidden="true">&rarr;</span>';
-        }
+      if (result.code === "VALIDATION_ERROR" && result.errors) {
+        setFieldError(nameInput, "name-error", result.errors.name);
+        setFieldError(emailInput, "email-error", result.errors.email);
+        setFieldError(messageInput, "message-error", result.errors.message);
+        showToast(result.message, "error");
+        return;
+      }
 
-        showToast("Email draft ready to send");
-      }, 220);
+      // Honest error reporting — never show success when delivery failed
+      if (
+        result.code !== "DUPLICATE_SUBMISSION" &&
+        result.code !== "IN_FLIGHT" &&
+        result.code !== "SPAM_BLOCKED"
+      ) {
+        const statusPart = result.status ? `, HTTP ${result.status}` : "";
+        console.error(
+          `[ContactForm] Delivery failed (${result.code}${statusPart})`
+        );
+      }
+      showDeliveryError(result);
+      showToast(
+        result.code === "DUPLICATE_SUBMISSION"
+          ? "Message was already sent recently"
+          : "Failed to send message — fallback options ready",
+        "error"
+      );
+    }
+
+    contactForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      handleSend();
     });
+
+    if (retrySendBtn) {
+      retrySendBtn.addEventListener("click", () => {
+        handleSend();
+      });
+    }
 
     if (copyDraftBtn) {
       copyDraftBtn.addEventListener("click", async () => {
