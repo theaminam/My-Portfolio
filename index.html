@@ -3,168 +3,1013 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Amin dev</title>
+    <meta
+      name="description"
+      content="Amin Abbasi — Front-end & aspiring full-stack developer building crisp web interfaces and practical projects with HTML, CSS, and JavaScript."
+    />
+    <title>Amin Abbasi — Developer Portfolio</title>
     <link rel="stylesheet" href="CSS/style.css" />
     <link rel="stylesheet" href="CSS/Queries.css" />
-    <link rel="shortcut icon" href="SVG/favicon.svg" type="image/x-icon" />
-    <script src="index.js"></script>
+    <link rel="icon" href="SVG/favicon.svg" type="image/svg+xml" />
   </head>
   <body>
-    <!-- NOTE Header -->
-    <header>
-      <h1 class="header"><a href="#Home">Amin</a></h1>
-      <nav class="navigation">
-        <a href="#home">home</a>
-        <a href="#Skills">skills</a>
-        <a href="#Projects">projects</a>
-        <a href="#Contact">contact</a>
-      </nav>
-      <button class="menu-btn" aria-label="open menu">
-        <img class="menu-icon" src="SVG/bars-solid-full.svg" alt="menu" />
-      </button>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+
+    <!-- Header / Navigation -->
+    <header class="site-header" id="top">
+      <div class="container header-inner">
+        <a href="#home" class="brand" aria-label="Amin Abbasi — Back to top">
+          <img
+            src="SVG/favicon.svg"
+            alt=""
+            class="brand-mark"
+            width="36"
+            height="36"
+            aria-hidden="true"
+          />
+          <span class="brand-text">
+            <span class="brand-name">AMIN</span>
+            <span class="brand-tag">.DEV</span>
+          </span>
+        </a>
+
+        <nav class="site-nav" id="site-nav" aria-label="Primary navigation">
+          <a href="#home" class="nav-link is-active" data-nav-section="home">
+            Home
+          </a>
+          <a href="#projects" class="nav-link" data-nav-section="projects">
+            Projects
+          </a>
+          <a href="#skills" class="nav-link" data-nav-section="skills">
+            Skills
+          </a>
+          <a href="#contact" class="nav-link" data-nav-section="contact">
+            Contact
+          </a>
+          <a href="#contact" class="btn btn-primary nav-cta-mobile">
+            Let's Talk <span aria-hidden="true">&rarr;</span>
+          </a>
+        </nav>
+
+        <div class="header-actions">
+          <a href="#contact" class="btn btn-primary btn-sm nav-cta-desktop">
+            Let's Talk <span aria-hidden="true">&rarr;</span>
+          </a>
+          <button
+            type="button"
+            class="menu-btn"
+            id="menu-btn"
+            aria-label="Open navigation menu"
+            aria-expanded="false"
+            aria-controls="site-nav"
+          >
+            <img
+              class="menu-icon"
+              src="SVG/bars-solid-full.svg"
+              alt=""
+              width="22"
+              height="22"
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+      </div>
     </header>
 
-    <!--NOTE Main -->
-
-    <main>
-      <!-- NOTE Hero -->
-      <section class="hero" id="home">
-        <div class="hero-content">
-          <p class="hero-intro">Hello,</p>
-          <h2 class="hero-intro">I'm Amin</h2>
-          <h2 class="hero-dev">full-stack developer</h2>
-          <p class="hero-description">
-            I build things,break things,and learn how to build them better,and i
-            working toward becoming a full-stack developer
-          </p>
-          <div class="hero-actions">
-            <a href="#Projects" class="btn btn-primary">View Projects ></a>
-            <a href="https://github.com/theaminam" target="_blank" class="btn"
-              >Github <img src="SVG/github-brands-solid-full.svg" alt="Github"
-            /></a>
-          </div>
-        </div>
-
-        <!-- NOTE Code window -->
-        <div class="code-window">
-          <div class="code-window-header">
-            <span></span>
-            <span></span>
-            <span></span>
-          </div>
-          <pre>
-            <code>
-              const developer = {
-              name: <span>"Amin"</span>,
-              role: "Full-stack developer",
-              skills: ["HTML","CSS","Java script"],
-              learning:  <span>true</span>
-            };
-            </code>
-          </pre>
-          <div class="code-window-footer">
-            <span></span>
-          </div>
-        </div>
-      </section>
-
-      <!-- NOTE Projects -->
-      <section class="Projects" id="Projects">
-        <div class="section-heading">
-          <h2>Projects</h2>
-          <a href="#">View All</a>
-        </div>
-        <div class="Projects-grid">
-          <!-- NOTE Project 1 -->
-          <article class="Project-card">
-            <div class="project-icon">
-              <img src="SVG/favicon.svg" alt="info" />
+    <!-- Main Content -->
+    <main id="main-content">
+      <!-- Hero Section -->
+      <section class="hero-section" id="home" aria-labelledby="hero-title">
+        <div class="container hero-grid">
+          <div class="hero-content">
+            <div class="status-pill">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span>Open to collaborate &amp; learn</span>
             </div>
-            <div class="Project-info">
-              <h3>Portfolio</h3>
-              <p>
-                A collection of projects I've built to learn, expriment,and
-                solve real problems.
-              </p>
+
+            <h1 class="hero-title" id="hero-title">
+              <span class="hero-greeting">Hello, I'm</span>
+              <span class="hero-name-wrap">
+                <span class="hero-name">Amin Abbasi</span>
+              </span>
+            </h1>
+
+            <p class="hero-role">
+              <span class="role-badge">Full-Stack Developer</span>
+              <span class="role-sub">in progress</span>
+            </p>
+
+            <p class="hero-description">
+              I build things, break things, and learn how to build them better —
+              working every day toward becoming a full-stack developer.
+            </p>
+
+            <div class="hero-actions">
+              <a href="#projects" class="btn btn-primary btn-lg">
+                View Projects <span aria-hidden="true">&rarr;</span>
+              </a>
               <a
-                href="https://theaminam.github.io/My-Portfolio/"
-                class="project-link"
-                >View Project</a
-              >
-            </div>
-          </article>
-          <!-- NOTE Project 2 -->
-          <article class="Project-card">
-            <div class="project-icon">
-              <img src="SVG/rnd-clr-pic.svg" alt="Random Color Generator" />
-            </div>
-            <div class="Project-info">
-              <h3>Random Color Generator</h3>
-              <p>
-                A simple Random Color Generator built with HTML, CSS, and
-                JavaScript.
-              </p>
-              <a
-                href="https://theaminam.github.io/random-color-generator/"
-                class="project-link"
+                href="https://github.com/theaminam"
                 target="_blank"
-                >View Project</a
+                rel="noopener noreferrer"
+                class="btn btn-surface btn-lg"
               >
+                <img
+                  src="SVG/github-brands-solid-full.svg"
+                  alt=""
+                  width="20"
+                  height="20"
+                  aria-hidden="true"
+                />
+                <span>GitHub</span>
+                <span class="ext-arrow" aria-hidden="true">&nearr;</span>
+              </a>
             </div>
-          </article>
-          <!-- NOTE Project 3 -->
-          <article class="Project-card">
-            <div class="project-icon">
-              <img src="SVG/circle-question-mark.svg" alt="?" />
+
+            <dl class="hero-metrics" aria-label="Quick overview">
+              <div class="metric-box">
+                <dt class="metric-label">Live Builds</dt>
+                <dd class="metric-value">02</dd>
+              </div>
+              <div class="metric-box">
+                <dt class="metric-label">Core Tools</dt>
+                <dd class="metric-value">05</dd>
+              </div>
+              <div class="metric-box metric-box--accent">
+                <dt class="metric-label">Focus</dt>
+                <dd class="metric-value">Web UI</dd>
+              </div>
+            </dl>
+          </div>
+
+          <!-- Interactive Code Window -->
+          <div class="hero-visual">
+            <div class="code-window" aria-label="Developer profile code block">
+              <div class="code-window-bar">
+                <div class="window-dots" aria-hidden="true">
+                  <span class="window-dot dot-red"></span>
+                  <span class="window-dot dot-orange"></span>
+                  <span class="window-dot dot-yellow"></span>
+                </div>
+
+                <div
+                  class="code-tabs"
+                  role="tablist"
+                  aria-label="Code preview files"
+                >
+                  <button
+                    type="button"
+                    class="code-tab is-active"
+                    role="tab"
+                    id="tab-developer"
+                    aria-selected="true"
+                    aria-controls="code-panel"
+                    data-code-tab="developer"
+                  >
+                    developer.js
+                  </button>
+                  <button
+                    type="button"
+                    class="code-tab"
+                    role="tab"
+                    id="tab-roadmap"
+                    aria-selected="false"
+                    aria-controls="code-panel"
+                    data-code-tab="roadmap"
+                  >
+                    roadmap.json
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  class="code-action-btn"
+                  id="copy-code-btn"
+                  aria-label="Copy code snippet"
+                >
+                  Copy
+                </button>
+              </div>
+
+              <div
+                class="code-body"
+                id="code-panel"
+                role="tabpanel"
+                aria-labelledby="tab-developer"
+              >
+                <pre class="code-pre"><code id="code-display"><span class="code-line"><span class="ln">01</span><span class="tok-kw">const</span> developer <span class="tok-op">=</span> &#123;</span>
+<span class="code-line"><span class="ln">02</span>  name<span class="tok-op">:</span> <span class="tok-str">"Amin"</span>,</span>
+<span class="code-line"><span class="ln">03</span>  role<span class="tok-op">:</span> <span class="tok-str">"Full-stack developer"</span>,</span>
+<span class="code-line"><span class="ln">04</span>  skills<span class="tok-op">:</span> [<span class="tok-str">"HTML"</span>, <span class="tok-str">"CSS"</span>, <span class="tok-str">"JavaScript"</span>],</span>
+<span class="code-line"><span class="ln">05</span>  tools<span class="tok-op">:</span> [<span class="tok-str">"Git"</span>, <span class="tok-str">"GitHub"</span>],</span>
+<span class="code-line"><span class="ln">06</span>  learning<span class="tok-op">:</span> <span class="tok-bool">true</span></span>
+<span class="code-line"><span class="ln">07</span>&#125;;</span></code></pre>
+              </div>
+
+              <div class="code-terminal" id="code-output" aria-live="polite" hidden>
+                <span class="terminal-prompt">&gt;</span>
+                <span class="terminal-text"></span>
+              </div>
+
+              <div class="code-window-footer">
+                <span class="code-meta">UTF-8 &middot; Vanilla Stack</span>
+                <button
+                  type="button"
+                  class="code-run-btn"
+                  id="run-code-btn"
+                >
+                  <span aria-hidden="true">&#9654;</span> Run
+                </button>
+              </div>
             </div>
-            <div class="Project-info">
-              <h3>Soon</h3>
-              <p>Coming Soon</p>
-              <a href="#" class="project-link">View Project</a>
-            </div>
-          </article>
+          </div>
         </div>
       </section>
 
-      <div class="S-C">
-        <!-- NOTE Skills -->
-        <section class="Skills s-b" id="Skills">
-          <div class="section-heading h-s">
-            <h2>Skills</h2>
+      <!-- Architectural Ticker Strip -->
+      <div class="ticker-band" aria-hidden="true">
+        <div class="ticker-track">
+          <div class="ticker-group">
+            <span>HTML5</span>
+            <span class="ticker-sep">&#9632;</span>
+            <span>CSS3</span>
+            <span class="ticker-sep">&#9632;</span>
+            <span>JAVASCRIPT</span>
+            <span class="ticker-sep">&#9632;</span>
+            <span>GIT</span>
+            <span class="ticker-sep">&#9632;</span>
+            <span>GITHUB</span>
+            <span class="ticker-sep">&#9632;</span>
+            <span>RESPONSIVE DESIGN</span>
+            <span class="ticker-sep">&#9632;</span>
+            <span>CLEAN CODE</span>
+            <span class="ticker-sep">&#9632;</span>
           </div>
-          <div class="Skills-list">
-            <span class="Skill">HTML</span>
-            <span class="Skill">CSS</span>
-            <span class="Skill">JavaScript</span>
-            <span class="Skill">Git</span>
-            <span class="Skill">Github</span>
+          <div class="ticker-group">
+            <span>HTML5</span>
+            <span class="ticker-sep">&#9632;</span>
+            <span>CSS3</span>
+            <span class="ticker-sep">&#9632;</span>
+            <span>JAVASCRIPT</span>
+            <span class="ticker-sep">&#9632;</span>
+            <span>GIT</span>
+            <span class="ticker-sep">&#9632;</span>
+            <span>GITHUB</span>
+            <span class="ticker-sep">&#9632;</span>
+            <span>RESPONSIVE DESIGN</span>
+            <span class="ticker-sep">&#9632;</span>
+            <span>CLEAN CODE</span>
+            <span class="ticker-sep">&#9632;</span>
           </div>
-        </section>
-
-        <!-- NOTE Contact -->
-        <section class="Contact c-b" id="Contact">
-          <div class="section-heading h-c">
-            <h2>Contact Me</h2>
-          </div>
-          <div class="contact-link">
-            <a href="https://github.com/theaminam" target="_blank" class="links"
-              ><img src="SVG/github-brands-solid-full.svg" alt=""
-            /></a>
-            <a href="https://t.me/theaminam" target="_blank" class="links"
-              ><img src="SVG/telegram-brands-solid-full.svg" alt=""
-            /></a>
-            <a href="mailto:theaminak@gmail.com" target="_blank" class="links"
-              ><img src="SVG/envelope-solid-full.svg" alt=""
-            /></a>
-          </div>
-        </section>
+        </div>
       </div>
+
+      <!-- Projects Section -->
+      <section
+        class="section projects-section"
+        id="projects"
+        aria-labelledby="projects-heading"
+      >
+        <div class="container">
+          <div class="section-header">
+            <div class="section-title-group">
+              <span class="section-index">01</span>
+              <div>
+                <h2 class="section-title" id="projects-heading">
+                  Selected Projects
+                </h2>
+                <p class="section-subtitle">
+                  Hands-on web builds focused on clean structure, layout craft,
+                  and practical interactivity.
+                </p>
+              </div>
+            </div>
+
+            <a
+              href="https://github.com/theaminam?tab=repositories"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-surface btn-sm"
+            >
+              All on GitHub <span aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+
+          <!-- Filter Controls -->
+          <div
+            class="filter-bar"
+            role="group"
+            aria-label="Filter projects by status"
+          >
+            <button
+              type="button"
+              class="filter-pill is-active"
+              data-project-filter="all"
+              aria-pressed="true"
+            >
+              All <span class="pill-count">3</span>
+            </button>
+            <button
+              type="button"
+              class="filter-pill"
+              data-project-filter="live"
+              aria-pressed="false"
+            >
+              Live <span class="pill-count">2</span>
+            </button>
+            <button
+              type="button"
+              class="filter-pill"
+              data-project-filter="upcoming"
+              aria-pressed="false"
+            >
+              Upcoming <span class="pill-count">1</span>
+            </button>
+          </div>
+
+          <div class="projects-grid" id="projects-grid">
+            <!-- Project 1 -->
+            <article
+              class="project-card project-card--featured reveal"
+              data-status="live"
+              data-project-id="portfolio"
+            >
+              <div class="card-accent card-accent--primary">
+                <span class="card-number">PROJECT 01</span>
+                <span class="badge badge-live">
+                  <span class="badge-dot" aria-hidden="true"></span> Live
+                </span>
+              </div>
+
+              <div class="project-card-body">
+                <div class="project-top">
+                  <div class="project-icon-box">
+                    <img
+                      src="SVG/favicon.svg"
+                      alt="Portfolio icon"
+                      width="48"
+                      height="48"
+                    />
+                  </div>
+                  <div class="project-head-text">
+                    <h3 class="project-title">Portfolio</h3>
+                    <span class="project-type">Personal Showcase</span>
+                  </div>
+                </div>
+
+                <p class="project-desc">
+                  A collection of projects I've built to learn, experiment, and
+                  solve real problems — designed with a bold Neo-Brutalist
+                  interface and responsive layout.
+                </p>
+
+                <ul class="tag-list" aria-label="Technologies used">
+                  <li class="tag">HTML5</li>
+                  <li class="tag">CSS3</li>
+                  <li class="tag">JavaScript</li>
+                  <li class="tag">Responsive</li>
+                </ul>
+
+                <div class="project-actions">
+                  <a
+                    href="https://theaminam.github.io/My-Portfolio/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="btn btn-primary btn-sm"
+                  >
+                    Live Demo <span aria-hidden="true">&nearr;</span>
+                  </a>
+                  <button
+                    type="button"
+                    class="btn btn-surface btn-sm"
+                    data-open-project="portfolio"
+                  >
+                    <img
+                      src="SVG/info.svg"
+                      alt=""
+                      width="16"
+                      height="16"
+                      aria-hidden="true"
+                    />
+                    Details
+                  </button>
+                </div>
+              </div>
+            </article>
+
+            <!-- Project 2 -->
+            <article
+              class="project-card reveal"
+              data-status="live"
+              data-project-id="color-generator"
+            >
+              <div class="card-accent card-accent--secondary">
+                <span class="card-number">PROJECT 02</span>
+                <span class="badge badge-live">
+                  <span class="badge-dot" aria-hidden="true"></span> Live
+                </span>
+              </div>
+
+              <div class="project-card-body">
+                <div class="project-top">
+                  <div class="project-icon-box">
+                    <img
+                      src="SVG/rnd-clr-pic.svg"
+                      alt="Random Color Generator icon"
+                      width="48"
+                      height="48"
+                    />
+                  </div>
+                  <div class="project-head-text">
+                    <h3 class="project-title">Random Color Generator</h3>
+                    <span class="project-type">Interactive Tool</span>
+                  </div>
+                </div>
+
+                <p class="project-desc">
+                  A simple, fast Random Color Generator built with HTML, CSS,
+                  and JavaScript for instant palette inspiration and quick color
+                  experimentation.
+                </p>
+
+                <ul class="tag-list" aria-label="Technologies used">
+                  <li class="tag">HTML5</li>
+                  <li class="tag">CSS3</li>
+                  <li class="tag">JavaScript</li>
+                </ul>
+
+                <div class="project-actions">
+                  <a
+                    href="https://theaminam.github.io/random-color-generator/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="btn btn-primary btn-sm"
+                  >
+                    Live Demo <span aria-hidden="true">&nearr;</span>
+                  </a>
+                  <button
+                    type="button"
+                    class="btn btn-surface btn-sm"
+                    data-open-project="color-generator"
+                  >
+                    <img
+                      src="SVG/info.svg"
+                      alt=""
+                      width="16"
+                      height="16"
+                      aria-hidden="true"
+                    />
+                    Details
+                  </button>
+                </div>
+              </div>
+            </article>
+
+            <!-- Project 3 (Upcoming / Empty State) -->
+            <article
+              class="project-card project-card--upcoming reveal"
+              data-status="upcoming"
+              data-project-id="upcoming"
+            >
+              <div class="card-accent card-accent--muted">
+                <span class="card-number">PROJECT 03</span>
+                <span class="badge badge-upcoming">Coming Soon</span>
+              </div>
+
+              <div class="project-card-body">
+                <div class="project-top">
+                  <div class="project-icon-box project-icon-box--dashed">
+                    <img
+                      src="SVG/circle-question-mark.svg"
+                      alt="Upcoming project placeholder"
+                      width="32"
+                      height="32"
+                    />
+                  </div>
+                  <div class="project-head-text">
+                    <h3 class="project-title">Next Build</h3>
+                    <span class="project-type">In Development</span>
+                  </div>
+                </div>
+
+                <p class="project-desc">
+                  Something new is currently being sketched and coded. Follow my
+                  GitHub profile to catch the next experiment as soon as it
+                  ships.
+                </p>
+
+                <ul class="tag-list" aria-label="Planned focus">
+                  <li class="tag tag-dashed">In Progress</li>
+                  <li class="tag tag-dashed">Web App</li>
+                </ul>
+
+                <div class="project-actions">
+                  <button
+                    type="button"
+                    class="btn btn-disabled btn-sm"
+                    disabled
+                    aria-disabled="true"
+                  >
+                    Coming Soon
+                  </button>
+                  <a
+                    href="https://github.com/theaminam"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="btn btn-surface btn-sm"
+                  >
+                    Follow GitHub <span aria-hidden="true">&nearr;</span>
+                  </a>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Skills Section -->
+      <section
+        class="section skills-section"
+        id="skills"
+        aria-labelledby="skills-heading"
+      >
+        <div class="container">
+          <div class="section-header">
+            <div class="section-title-group">
+              <span class="section-index">02</span>
+              <div>
+                <h2 class="section-title" id="skills-heading">
+                  Skills &amp; Toolkit
+                </h2>
+                <p class="section-subtitle">
+                  The core web technologies and version-control workflow I use
+                  to build and ship projects.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="skills-layout">
+            <div class="skills-grid">
+              <article class="skill-card reveal">
+                <div class="skill-card-head">
+                  <span class="skill-category">Markup</span>
+                  <span class="skill-level">Core</span>
+                </div>
+                <h3 class="skill-name">HTML</h3>
+                <p class="skill-desc">
+                  Semantic document structure, accessible landmarks, forms, and
+                  clean SEO-friendly page foundations.
+                </p>
+                <div class="skill-meter" aria-hidden="true">
+                  <span class="meter-block is-filled"></span>
+                  <span class="meter-block is-filled"></span>
+                  <span class="meter-block is-filled"></span>
+                  <span class="meter-block is-filled"></span>
+                  <span class="meter-block"></span>
+                </div>
+              </article>
+
+              <article class="skill-card reveal">
+                <div class="skill-card-head">
+                  <span class="skill-category">Styling</span>
+                  <span class="skill-level">Core</span>
+                </div>
+                <h3 class="skill-name">CSS</h3>
+                <p class="skill-desc">
+                  Modern Grid &amp; Flexbox layouts, responsive breakpoints,
+                  custom properties, and tactile UI systems.
+                </p>
+                <div class="skill-meter" aria-hidden="true">
+                  <span class="meter-block is-filled"></span>
+                  <span class="meter-block is-filled"></span>
+                  <span class="meter-block is-filled"></span>
+                  <span class="meter-block is-filled"></span>
+                  <span class="meter-block"></span>
+                </div>
+              </article>
+
+              <article class="skill-card reveal">
+                <div class="skill-card-head">
+                  <span class="skill-category">Interactivity</span>
+                  <span class="skill-level skill-level--active">Growing</span>
+                </div>
+                <h3 class="skill-name">JavaScript</h3>
+                <p class="skill-desc">
+                  DOM manipulation, event handling, interactive components,
+                  state management, and client-side validation.
+                </p>
+                <div class="skill-meter" aria-hidden="true">
+                  <span class="meter-block is-filled"></span>
+                  <span class="meter-block is-filled"></span>
+                  <span class="meter-block is-filled"></span>
+                  <span class="meter-block"></span>
+                  <span class="meter-block"></span>
+                </div>
+              </article>
+
+              <article class="skill-card reveal">
+                <div class="skill-card-head">
+                  <span class="skill-category">Versioning</span>
+                  <span class="skill-level">Daily</span>
+                </div>
+                <h3 class="skill-name">Git</h3>
+                <p class="skill-desc">
+                  Branching workflows, clean commit checkpoints, safe
+                  experimentation, and history management.
+                </p>
+                <div class="skill-meter" aria-hidden="true">
+                  <span class="meter-block is-filled"></span>
+                  <span class="meter-block is-filled"></span>
+                  <span class="meter-block is-filled"></span>
+                  <span class="meter-block"></span>
+                  <span class="meter-block"></span>
+                </div>
+              </article>
+
+              <article class="skill-card reveal">
+                <div class="skill-card-head">
+                  <span class="skill-category">Platform</span>
+                  <span class="skill-level">Daily</span>
+                </div>
+                <h3 class="skill-name">GitHub</h3>
+                <p class="skill-desc">
+                  Repository management, SSH workflows, project hosting via
+                  GitHub Pages, and open-source collaboration.
+                </p>
+                <div class="skill-meter" aria-hidden="true">
+                  <span class="meter-block is-filled"></span>
+                  <span class="meter-block is-filled"></span>
+                  <span class="meter-block is-filled"></span>
+                  <span class="meter-block is-filled"></span>
+                  <span class="meter-block"></span>
+                </div>
+              </article>
+
+              <!-- Editorial Highlight Card -->
+              <aside class="skill-callout reveal" aria-label="Learning mindset">
+                <span class="callout-eyebrow">Always Shipping</span>
+                <h3 class="callout-title">Road to Full-Stack</h3>
+                <p class="callout-desc">
+                  Sharpening frontend fundamentals first — mastering clean
+                  JavaScript, responsive architecture, and UI engineering before
+                  expanding deeper into backend systems.
+                </p>
+                <a href="#contact" class="btn btn-dark btn-sm">
+                  Connect With Me <span aria-hidden="true">&rarr;</span>
+                </a>
+              </aside>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Contact Section -->
+      <section
+        class="section contact-section"
+        id="contact"
+        aria-labelledby="contact-heading"
+      >
+        <div class="container">
+          <div class="section-header">
+            <div class="section-title-group">
+              <span class="section-index">03</span>
+              <div>
+                <h2 class="section-title" id="contact-heading">Contact Me</h2>
+                <p class="section-subtitle">
+                  Have feedback, a collaboration idea, or just want to say
+                  hello? Reach out directly or compose a message below.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="contact-grid">
+            <!-- Direct Links Column -->
+            <div class="contact-channels">
+              <a
+                href="https://github.com/theaminam"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="channel-card reveal"
+                aria-label="Visit Amin's GitHub profile (opens in new tab)"
+              >
+                <span class="channel-icon" aria-hidden="true">
+                  <img
+                    src="SVG/github-brands-solid-full.svg"
+                    alt=""
+                    width="24"
+                    height="24"
+                  />
+                </span>
+                <span class="channel-info">
+                  <span class="channel-label">GitHub</span>
+                  <span class="channel-handle">@theaminam</span>
+                </span>
+                <span class="channel-arrow" aria-hidden="true">&nearr;</span>
+              </a>
+
+              <a
+                href="https://t.me/theaminam"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="channel-card reveal"
+                aria-label="Message Amin on Telegram (opens in new tab)"
+              >
+                <span class="channel-icon channel-icon--secondary" aria-hidden="true">
+                  <img
+                    src="SVG/telegram-brands-solid-full.svg"
+                    alt=""
+                    width="24"
+                    height="24"
+                  />
+                </span>
+                <span class="channel-info">
+                  <span class="channel-label">Telegram</span>
+                  <span class="channel-handle">@theaminam</span>
+                </span>
+                <span class="channel-arrow" aria-hidden="true">&nearr;</span>
+              </a>
+
+              <div class="channel-card channel-card--email reveal">
+                <a
+                  href="mailto:theaminak@gmail.com"
+                  class="channel-main-link"
+                  aria-label="Send an email to theaminak@gmail.com"
+                >
+                  <span class="channel-icon channel-icon--primary" aria-hidden="true">
+                    <img
+                      src="SVG/envelope-solid-full.svg"
+                      alt=""
+                      width="24"
+                      height="24"
+                    />
+                  </span>
+                  <span class="channel-info">
+                    <span class="channel-label">Email</span>
+                    <span class="channel-handle">theaminak@gmail.com</span>
+                  </span>
+                </a>
+                <button
+                  type="button"
+                  class="btn btn-surface btn-xs copy-email-btn"
+                  id="copy-email-btn"
+                  data-copy-value="theaminak@gmail.com"
+                  aria-label="Copy email address theaminak@gmail.com"
+                >
+                  Copy
+                </button>
+              </div>
+            </div>
+
+            <!-- Interactive Message Composer -->
+            <div class="contact-form-card reveal">
+              <div class="form-card-header">
+                <h3>Quick Message</h3>
+                <span class="form-hint">Opens in your email app or copies cleanly</span>
+              </div>
+
+              <form id="contact-form" class="contact-form" novalidate>
+                <div class="form-row">
+                  <div class="form-field">
+                    <label for="contact-name" class="field-label">
+                      Your Name <span class="req-mark" aria-hidden="true">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      id="contact-name"
+                      name="name"
+                      class="field-input"
+                      placeholder="Alex Mercer"
+                      autocomplete="name"
+                      required
+                      aria-describedby="name-error"
+                    />
+                    <p
+                      class="field-error"
+                      id="name-error"
+                      role="alert"
+                      hidden
+                    ></p>
+                  </div>
+
+                  <div class="form-field">
+                    <label for="contact-email" class="field-label">
+                      Your Email <span class="req-mark" aria-hidden="true">*</span>
+                    </label>
+                    <input
+                      type="email"
+                      id="contact-email"
+                      name="email"
+                      class="field-input"
+                      placeholder="alex@example.com"
+                      autocomplete="email"
+                      required
+                      aria-describedby="email-error"
+                    />
+                    <p
+                      class="field-error"
+                      id="email-error"
+                      role="alert"
+                      hidden
+                    ></p>
+                  </div>
+                </div>
+
+                <div class="form-field">
+                  <div class="field-label-row">
+                    <label for="contact-message" class="field-label">
+                      Message <span class="req-mark" aria-hidden="true">*</span>
+                    </label>
+                    <span class="char-counter" id="message-count">0 / 500</span>
+                  </div>
+                  <textarea
+                    id="contact-message"
+                    name="message"
+                    class="field-input field-textarea"
+                    rows="4"
+                    maxlength="500"
+                    placeholder="Tell me about your idea, question, or feedback..."
+                    required
+                    aria-describedby="message-error"
+                  ></textarea>
+                  <p
+                    class="field-error"
+                    id="message-error"
+                    role="alert"
+                    hidden
+                  ></p>
+                </div>
+
+                <div class="form-actions">
+                  <button
+                    type="submit"
+                    class="btn btn-primary btn-md"
+                    id="form-submit-btn"
+                  >
+                    Prepare Email <span aria-hidden="true">&rarr;</span>
+                  </button>
+                  <button
+                    type="reset"
+                    class="btn btn-surface btn-md"
+                    id="form-reset-btn"
+                  >
+                    Clear
+                  </button>
+                </div>
+              </form>
+
+              <!-- Success State -->
+              <div
+                class="form-success"
+                id="form-success"
+                role="status"
+                aria-live="polite"
+                hidden
+              >
+                <div class="success-badge">READY TO SEND</div>
+                <h4 class="success-title">Your message draft is ready!</h4>
+                <p class="success-desc">
+                  Your message draft is ready. Launch your email app with
+                  everything pre-filled, or copy the formatted message below.
+                </p>
+                <div class="success-actions">
+                  <a
+                    href="mailto:theaminak@gmail.com"
+                    class="btn btn-primary btn-sm"
+                    id="mailto-fallback-link"
+                  >
+                    Open Email App <span aria-hidden="true">&nearr;</span>
+                  </a>
+                  <button
+                    type="button"
+                    class="btn btn-surface btn-sm"
+                    id="copy-draft-btn"
+                  >
+                    Copy Message
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-surface btn-sm"
+                    id="new-message-btn"
+                  >
+                    Write Another
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
-    <!-- NOTE Footer -->
-    <footer class="Footer">
-      <p>&copy; 2026 <span> Amin Abbasi</span></p>
-      <p>Built with <span>&heartsuit;</span></p>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <p class="footer-copy">
+            &copy; 2026 <span class="footer-accent">Amin Abbasi</span>
+          </p>
+          <p class="footer-made">
+            Built with <span class="footer-heart" aria-label="love">&hearts;</span>
+            &amp; raw HTML/CSS/JS
+          </p>
+        </div>
+
+        <nav class="footer-links" aria-label="Footer navigation">
+          <a href="#home">Home</a>
+          <a href="#projects">Projects</a>
+          <a href="#skills">Skills</a>
+          <a href="#contact">Contact</a>
+        </nav>
+
+        <button
+          type="button"
+          class="btn btn-surface btn-sm back-to-top"
+          id="back-to-top"
+          aria-label="Scroll back to top"
+        >
+          Top <span aria-hidden="true">&uarr;</span>
+        </button>
+      </div>
     </footer>
+
+    <!-- Project Details Modal -->
+    <div
+      class="modal-backdrop"
+      id="project-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-title"
+      hidden
+    >
+      <div class="modal-card">
+        <div class="modal-header">
+          <div class="modal-header-left">
+            <span class="modal-badge" id="modal-status">LIVE</span>
+            <h3 class="modal-title" id="modal-title">Project Title</h3>
+          </div>
+          <button
+            type="button"
+            class="modal-close-btn"
+            id="modal-close-btn"
+            aria-label="Close project details"
+          >
+            <img
+              src="SVG/xmark-solid-full.svg"
+              alt=""
+              width="18"
+              height="18"
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <p class="modal-desc" id="modal-desc"></p>
+
+          <div class="modal-section">
+            <h4 class="modal-subheading">Highlights</h4>
+            <ul class="modal-highlights" id="modal-highlights"></ul>
+          </div>
+
+          <div class="modal-section">
+            <h4 class="modal-subheading">Stack</h4>
+            <ul class="tag-list" id="modal-tags"></ul>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <a
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-primary btn-sm"
+            id="modal-live-link"
+          >
+            Visit Live Site <span aria-hidden="true">&nearr;</span>
+          </a>
+          <a
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-surface btn-sm"
+            id="modal-repo-link"
+          >
+            View on GitHub <span aria-hidden="true">&nearr;</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Toast Region -->
+    <div
+      class="toast-region"
+      id="toast-region"
+      aria-live="polite"
+      aria-atomic="true"
+    ></div>
+
     <script src="JS/script.js"></script>
   </body>
 </html>
