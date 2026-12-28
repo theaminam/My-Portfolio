@@ -52,6 +52,9 @@
     visibility: hidden;
     pointer-events: none;
     transform: translateY(-10px);
+  }
+
+  .site-nav.is-animating {
     transition:
       opacity 200ms var(--ease-snappy),
       transform 200ms var(--ease-snappy),

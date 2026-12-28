@@ -11,32 +11,18 @@
 
   const ROADMAP = Object.freeze({
     primaryFocus: "Node.js",
+    focus: "Node.js Backend Development",
     summary:
-      "Focusing on backend development with Node.js — runtime architecture, modules & npm, Event Loop, HTTP servers, Express REST APIs, middleware, databases, and authentication.",
-    focus: Object.freeze([
-      "Node.js Runtime & Architecture",
-      "CommonJS, ES Modules & npm",
-      "Core Modules, FS, Path & Event Loop",
-      "HTTP Servers, Express & REST APIs",
-      "Middleware & Error Handling",
-      "Databases, Auth & Authorization",
-    ]),
+      "Focused on Node.js backend development — building APIs, working with databases, and mastering server-side JavaScript.",
     method: "Build, break, improve",
     liveProjects: 2,
     openToCollaborate: true,
   });
 
   function buildRoadmapCodeData() {
-    const focusItems = ROADMAP.focus;
-
     const raw = [
       "{",
-      '  "focus": [',
-      ...focusItems.map(
-        (item, idx) =>
-          `    "${item}"${idx < focusItems.length - 1 ? "," : ""}`
-      ),
-      "  ],",
+      `  "focus": "${ROADMAP.focus}",`,
       `  "method": "${ROADMAP.method}",`,
       `  "liveProjects": ${ROADMAP.liveProjects},`,
       `  "openToCollaborate": ${ROADMAP.openToCollaborate}`,
@@ -49,14 +35,10 @@
         { text: "  " },
         { cls: "tok-key", text: '"focus"' },
         { cls: "tok-op", text: ":" },
-        { text: " [" },
+        { text: " " },
+        { cls: "tok-str", text: `"${ROADMAP.focus}"` },
+        { text: "," },
       ],
-      ...focusItems.map((item, idx) => [
-        { text: "    " },
-        { cls: "tok-str", text: `"${item}"` },
-        { text: idx < focusItems.length - 1 ? "," : "" },
-      ]),
-      [{ text: "  ]," }],
       [
         { text: "  " },
         { cls: "tok-key", text: '"method"' },
@@ -83,7 +65,7 @@
       [{ text: "}" }],
     ];
 
-    const output = `Roadmap loaded: Focus on ${ROADMAP.primaryFocus} (${focusItems.length} backend milestones) — ${ROADMAP.liveProjects} live projects deployed.`;
+    const output = `Roadmap loaded: Focus on ${ROADMAP.focus} — ${ROADMAP.liveProjects} live projects deployed.`;
 
     return { raw, lines, output };
   }

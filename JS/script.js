@@ -75,8 +75,25 @@
   const siteNav = document.getElementById("site-nav");
   const menuIcon = menuBtn ? menuBtn.querySelector(".menu-icon") : null;
 
-  function setMenuOpen(isOpen) {
+  let navAnimTimer = null;
+
+  function setMenuOpen(isOpen, animate = true) {
     if (!menuBtn || !siteNav) return;
+
+    if (navAnimTimer) {
+      window.clearTimeout(navAnimTimer);
+      navAnimTimer = null;
+    }
+
+    if (animate) {
+      siteNav.classList.add("is-animating");
+      navAnimTimer = window.setTimeout(() => {
+        siteNav.classList.remove("is-animating");
+        navAnimTimer = null;
+      }, 220);
+    } else {
+      siteNav.classList.remove("is-animating");
+    }
 
     menuBtn.classList.toggle("is-open", isOpen);
     siteNav.classList.toggle("is-open", isOpen);
@@ -122,7 +139,7 @@
 
     window.addEventListener("resize", () => {
       if (window.innerWidth > 860 && siteNav.classList.contains("is-open")) {
-        setMenuOpen(false);
+        setMenuOpen(false, false);
       }
     });
   }
@@ -224,7 +241,7 @@
   const roadmapCodeData = roadmapApi
     ? roadmapApi.buildRoadmapCodeData()
     : {
-        raw: `{\n  "focus": "Node.js",\n  "method": "Build, break, improve",\n  "liveProjects": 2,\n  "openToCollaborate": true\n}`,
+        raw: `{\n  "focus": "Node.js Backend Development",\n  "method": "Build, break, improve",\n  "liveProjects": 2,\n  "openToCollaborate": true\n}`,
         lines: [
           [{ text: "{" }],
           [
@@ -232,7 +249,7 @@
             { cls: "tok-key", text: '"focus"' },
             { cls: "tok-op", text: ":" },
             { text: " " },
-            { cls: "tok-str", text: '"Node.js"' },
+            { cls: "tok-str", text: '"Node.js Backend Development"' },
             { text: "," },
           ],
           [
@@ -260,7 +277,8 @@
           ],
           [{ text: "}" }],
         ],
-        output: "Roadmap loaded: Focus on Node.js — 2 live projects deployed.",
+        output:
+          "Roadmap loaded: Focus on Node.js Backend Development — 2 live projects deployed.",
       };
 
   const CODE_SNIPPETS = {
