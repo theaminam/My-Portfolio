@@ -1,0 +1,16 @@
+# Environment & secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Dependencies & build artifacts
+node_modules/
+dist/
+build/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+*.log

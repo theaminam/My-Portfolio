@@ -8,33 +8,41 @@
      ======================================================================== */
   const toastRegion = document.getElementById("toast-region");
   let activeToastTimer = null;
+  let activeToastRemoveTimer = null;
 
-  function showToast(message, variant = "default") {
-    if (!toastRegion) return;
-
+  function clearActiveToast() {
     if (activeToastTimer) {
       window.clearTimeout(activeToastTimer);
       activeToastTimer = null;
     }
+    if (activeToastRemoveTimer) {
+      window.clearTimeout(activeToastRemoveTimer);
+      activeToastRemoveTimer = null;
+    }
+    if (toastRegion) {
+      toastRegion.replaceChildren();
+    }
+  }
 
-    toastRegion.innerHTML = "";
+  function showToast(message, variant = "default") {
+    if (!toastRegion) return;
 
-    const toast = document.createElement("div");
+    clearActiveToast();
+
+    const toast = document.createElement("button");
+    toast.type = "button";
     toast.className = variant === "error" ? "toast toast--error" : "toast";
+    toast.setAttribute("role", variant === "error" ? "alert" : "status");
     toast.textContent = message;
     toast.title = "Click to dismiss";
-    toast.addEventListener("click", () => {
-      if (activeToastTimer) {
-        window.clearTimeout(activeToastTimer);
-        activeToastTimer = null;
-      }
-      toast.remove();
-    });
+    toast.addEventListener("click", clearActiveToast);
     toastRegion.appendChild(toast);
 
     activeToastTimer = window.setTimeout(() => {
+      activeToastTimer = null;
       toast.classList.add("is-leaving");
-      window.setTimeout(() => {
+      activeToastRemoveTimer = window.setTimeout(() => {
+        activeToastRemoveTimer = null;
         if (toast.parentNode) toast.remove();
       }, 180);
     }, 3000);
@@ -48,9 +56,8 @@
 
     const helper = document.createElement("textarea");
     helper.value = text;
+    helper.className = "sr-honeypot";
     helper.setAttribute("readonly", "");
-    helper.style.position = "fixed";
-    helper.style.left = "-9999px";
     document.body.appendChild(helper);
     helper.select();
     const ok = document.execCommand("copy");
@@ -212,28 +219,126 @@
   const CODE_SNIPPETS = {
     developer: {
       raw: `const developer = {\n  name: "Amin",\n  role: "Full-stack developer",\n  skills: ["HTML", "CSS", "JavaScript"],\n  tools: ["Git", "GitHub"],\n  learning: true\n};`,
-      html: `<span class="code-line"><span class="ln">01</span><span class="tok-kw">const</span> developer <span class="tok-op">=</span> {</span>
-<span class="code-line"><span class="ln">02</span>  name<span class="tok-op">:</span> <span class="tok-str">"Amin"</span>,</span>
-<span class="code-line"><span class="ln">03</span>  role<span class="tok-op">:</span> <span class="tok-str">"Full-stack developer"</span>,</span>
-<span class="code-line"><span class="ln">04</span>  skills<span class="tok-op">:</span> [<span class="tok-str">"HTML"</span>, <span class="tok-str">"CSS"</span>, <span class="tok-str">"JavaScript"</span>],</span>
-<span class="code-line"><span class="ln">05</span>  tools<span class="tok-op">:</span> [<span class="tok-str">"Git"</span>, <span class="tok-str">"GitHub"</span>],</span>
-<span class="code-line"><span class="ln">06</span>  learning<span class="tok-op">:</span> <span class="tok-bool">true</span></span>
-<span class="code-line"><span class="ln">07</span>};</span>`,
+      lines: [
+        [
+          { cls: "tok-kw", text: "const" },
+          { text: " developer " },
+          { cls: "tok-op", text: "=" },
+          { text: " {" },
+        ],
+        [
+          { text: "  name" },
+          { cls: "tok-op", text: ":" },
+          { text: " " },
+          { cls: "tok-str", text: '"Amin"' },
+          { text: "," },
+        ],
+        [
+          { text: "  role" },
+          { cls: "tok-op", text: ":" },
+          { text: " " },
+          { cls: "tok-str", text: '"Full-stack developer"' },
+          { text: "," },
+        ],
+        [
+          { text: "  skills" },
+          { cls: "tok-op", text: ":" },
+          { text: " [" },
+          { cls: "tok-str", text: '"HTML"' },
+          { text: ", " },
+          { cls: "tok-str", text: '"CSS"' },
+          { text: ", " },
+          { cls: "tok-str", text: '"JavaScript"' },
+          { text: "]," },
+        ],
+        [
+          { text: "  tools" },
+          { cls: "tok-op", text: ":" },
+          { text: " [" },
+          { cls: "tok-str", text: '"Git"' },
+          { text: ", " },
+          { cls: "tok-str", text: '"GitHub"' },
+          { text: "]," },
+        ],
+        [
+          { text: "  learning" },
+          { cls: "tok-op", text: ":" },
+          { text: " " },
+          { cls: "tok-bool", text: "true" },
+        ],
+        [{ text: "};" }],
+      ],
       output:
         "Amin Abbasi — ready to build! Stack: HTML, CSS, JavaScript, Git, GitHub (learning: true)",
     },
     roadmap: {
       raw: `{\n  "focus": "Clean responsive UI & JS",\n  "method": "Build, break, improve",\n  "liveProjects": 2,\n  "openToCollaborate": true\n}`,
-      html: `<span class="code-line"><span class="ln">01</span>{</span>
-<span class="code-line"><span class="ln">02</span>  <span class="tok-key">"focus"</span><span class="tok-op">:</span> <span class="tok-str">"Clean responsive UI &amp; JS"</span>,</span>
-<span class="code-line"><span class="ln">03</span>  <span class="tok-key">"method"</span><span class="tok-op">:</span> <span class="tok-str">"Build, break, improve"</span>,</span>
-<span class="code-line"><span class="ln">04</span>  <span class="tok-key">"liveProjects"</span><span class="tok-op">:</span> <span class="tok-bool">2</span>,</span>
-<span class="code-line"><span class="ln">05</span>  <span class="tok-key">"openToCollaborate"</span><span class="tok-op">:</span> <span class="tok-bool">true</span></span>
-<span class="code-line"><span class="ln">06</span>}</span>`,
+      lines: [
+        [{ text: "{" }],
+        [
+          { text: "  " },
+          { cls: "tok-key", text: '"focus"' },
+          { cls: "tok-op", text: ":" },
+          { text: " " },
+          { cls: "tok-str", text: '"Clean responsive UI & JS"' },
+          { text: "," },
+        ],
+        [
+          { text: "  " },
+          { cls: "tok-key", text: '"method"' },
+          { cls: "tok-op", text: ":" },
+          { text: " " },
+          { cls: "tok-str", text: '"Build, break, improve"' },
+          { text: "," },
+        ],
+        [
+          { text: "  " },
+          { cls: "tok-key", text: '"liveProjects"' },
+          { cls: "tok-op", text: ":" },
+          { text: " " },
+          { cls: "tok-bool", text: "2" },
+          { text: "," },
+        ],
+        [
+          { text: "  " },
+          { cls: "tok-key", text: '"openToCollaborate"' },
+          { cls: "tok-op", text: ":" },
+          { text: " " },
+          { cls: "tok-bool", text: "true" },
+        ],
+        [{ text: "}" }],
+      ],
       output:
         "Roadmap loaded: 2 live projects deployed — always building the next experiment.",
     },
   };
+
+  function renderCodeSnippet(targetEl, lines) {
+    const fragment = document.createDocumentFragment();
+    lines.forEach((tokens, idx) => {
+      const lineEl = document.createElement("span");
+      lineEl.className = "code-line";
+
+      const lnEl = document.createElement("span");
+      lnEl.className = "ln";
+      lnEl.textContent = String(idx + 1).padStart(2, "0");
+      lineEl.appendChild(lnEl);
+
+      tokens.forEach((tok) => {
+        if (tok.cls) {
+          const span = document.createElement("span");
+          span.className = tok.cls;
+          span.textContent = tok.text;
+          lineEl.appendChild(span);
+        } else {
+          lineEl.appendChild(document.createTextNode(tok.text));
+        }
+      });
+
+      fragment.appendChild(lineEl);
+    });
+    targetEl.replaceChildren(fragment);
+  }
 
   let activeCodeTab = "developer";
   let copyCodeTimer = null;
@@ -243,7 +348,7 @@
     if (!CODE_SNIPPETS[key] || !codeDisplay) return;
 
     activeCodeTab = key;
-    codeDisplay.innerHTML = CODE_SNIPPETS[key].html;
+    renderCodeSnippet(codeDisplay, CODE_SNIPPETS[key].lines);
 
     codeTabs.forEach((item) => {
       const selected = item === tab;
@@ -388,6 +493,24 @@
   const modalRepoLink = document.getElementById("modal-repo-link");
 
   let lastFocusedTrigger = null;
+  const backgroundLandmarks = [
+    document.querySelector(".site-header"),
+    document.getElementById("main-content"),
+    document.querySelector(".site-footer"),
+  ].filter(Boolean);
+
+  function setBackgroundInert(isInert) {
+    backgroundLandmarks.forEach((el) => {
+      if ("inert" in el) {
+        el.inert = isInert;
+      }
+      if (isInert) {
+        el.setAttribute("aria-hidden", "true");
+      } else {
+        el.removeAttribute("aria-hidden");
+      }
+    });
+  }
 
   function getFocusableElements(container) {
     if (!container) return [];
@@ -409,26 +532,29 @@
     modalTitle.textContent = data.title;
     modalDesc.textContent = data.description;
 
-    modalHighlights.innerHTML = "";
-    data.highlights.forEach((item) => {
-      const li = document.createElement("li");
-      li.textContent = item;
-      modalHighlights.appendChild(li);
-    });
+    modalHighlights.replaceChildren(
+      ...data.highlights.map((item) => {
+        const li = document.createElement("li");
+        li.textContent = item;
+        return li;
+      })
+    );
 
-    modalTags.innerHTML = "";
-    data.tags.forEach((tagText) => {
-      const li = document.createElement("li");
-      li.className = "tag";
-      li.textContent = tagText;
-      modalTags.appendChild(li);
-    });
+    modalTags.replaceChildren(
+      ...data.tags.map((tagText) => {
+        const li = document.createElement("li");
+        li.className = "tag";
+        li.textContent = tagText;
+        return li;
+      })
+    );
 
     modalLiveLink.href = data.liveUrl;
     modalRepoLink.href = data.repoUrl;
 
     modalBackdrop.hidden = false;
     document.body.classList.add("is-modal-open");
+    setBackgroundInert(true);
     if (modalCloseBtn) modalCloseBtn.focus();
   }
 
@@ -436,6 +562,7 @@
     if (!modalBackdrop || modalBackdrop.hidden) return;
     modalBackdrop.hidden = true;
     document.body.classList.remove("is-modal-open");
+    setBackgroundInert(false);
     if (lastFocusedTrigger && typeof lastFocusedTrigger.focus === "function") {
       lastFocusedTrigger.focus();
     }
@@ -560,15 +687,27 @@
     let hasAttemptedSubmit = false;
     let slowNoticeTimer = null;
     let suppressBlurValidation = false;
+    let suppressBlurTimer = null;
+
+    function clearBlurSuppression() {
+      suppressBlurValidation = false;
+      if (suppressBlurTimer) {
+        window.clearTimeout(suppressBlurTimer);
+        suppressBlurTimer = null;
+      }
+    }
 
     [resetBtn, submitBtn].forEach((actionBtn) => {
       if (!actionBtn) return;
       actionBtn.addEventListener("pointerdown", () => {
         suppressBlurValidation = true;
-        window.setTimeout(() => {
-          suppressBlurValidation = false;
-        }, 300);
+        if (suppressBlurTimer) window.clearTimeout(suppressBlurTimer);
+        suppressBlurTimer = window.setTimeout(clearBlurSuppression, 800);
       });
+      actionBtn.addEventListener("pointerup", () => {
+        window.setTimeout(clearBlurSuppression, 0);
+      });
+      actionBtn.addEventListener("pointercancel", clearBlurSuppression);
     });
 
     function shouldSkipBlur(event) {
@@ -656,8 +795,13 @@
             }
           }, 4000);
         } else {
-          submitBtn.innerHTML =
-            'Send Message <span aria-hidden="true">&rarr;</span>';
+          const arrow = document.createElement("span");
+          arrow.setAttribute("aria-hidden", "true");
+          arrow.textContent = "\u2192";
+          submitBtn.replaceChildren(
+            document.createTextNode("Send Message "),
+            arrow
+          );
         }
       }
     }
@@ -763,7 +907,11 @@
 
     messageInput.addEventListener("change", () => updateCharCounter());
 
-    contactForm.addEventListener("reset", () => {
+    contactForm.addEventListener("reset", (event) => {
+      if (emailSender && emailSender.isBusy()) {
+        event.preventDefault();
+        return;
+      }
       hasAttemptedSubmit = false;
       lastDraftPlainText = "";
       delete nameInput.dataset.dirty;
@@ -837,7 +985,10 @@
           formSuccessDetail.textContent = `Your message was sent successfully. I'll get back to you at ${senderEmail}.`;
         }
         contactForm.hidden = true;
-        if (formSuccess) formSuccess.hidden = false;
+        if (formSuccess) {
+          formSuccess.hidden = false;
+          formSuccess.focus();
+        }
         showToast("Message sent successfully!");
         return;
       }
@@ -916,19 +1067,45 @@
   }
 
   /* ========================================================================
-     8. Back to Top & Subtle Scroll Reveal
+     8. Back to Top, Off-Screen Ticker Pause & Reliable Scroll Reveal
      ======================================================================== */
-  const backToTopBtn = document.getElementById("back-to-top");
-  if (backToTopBtn) {
-    backToTopBtn.addEventListener("click", () => {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    });
-  }
-
-  const revealItems = Array.from(document.querySelectorAll(".reveal"));
   const reducedMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)"
   ).matches;
+
+  const backToTopBtn = document.getElementById("back-to-top");
+  if (backToTopBtn) {
+    backToTopBtn.addEventListener("click", () => {
+      window.scrollTo({
+        top: 0,
+        behavior: reducedMotion ? "auto" : "smooth",
+      });
+    });
+  }
+
+  const tickerBand = document.querySelector(".ticker-band");
+  if (tickerBand && !reducedMotion && "IntersectionObserver" in window) {
+    const tickerObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          tickerBand.classList.toggle("is-paused", !entry.isIntersecting);
+        });
+      },
+      { threshold: 0 }
+    );
+    tickerObserver.observe(tickerBand);
+  }
+
+  const revealItems = Array.from(document.querySelectorAll(".reveal"));
+
+  function revealRemainingAtBottom() {
+    if (
+      window.innerHeight + window.scrollY >=
+      document.documentElement.scrollHeight - 40
+    ) {
+      revealItems.forEach((el) => el.classList.add("is-visible"));
+    }
+  }
 
   if (reducedMotion || !("IntersectionObserver" in window)) {
     revealItems.forEach((el) => el.classList.add("is-visible"));
@@ -942,9 +1119,20 @@
           }
         });
       },
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.08 }
+      { rootMargin: "0px 0px 40px 0px", threshold: 0.01 }
     );
 
-    revealItems.forEach((el) => revealObserver.observe(el));
+    revealItems.forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight + 40) {
+        el.classList.add("is-visible");
+      } else {
+        revealObserver.observe(el);
+      }
+    });
+
+    window.addEventListener("scroll", revealRemainingAtBottom, {
+      passive: true,
+    });
   }
 })();

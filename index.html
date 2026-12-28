@@ -7,7 +7,26 @@
       name="description"
       content="Amin Abbasi — Front-end & aspiring full-stack developer building crisp web interfaces and practical projects with HTML, CSS, and JavaScript."
     />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://formspree.io https://api.web3forms.com https://formsubmit.co; form-action 'self' https://formspree.io https://api.web3forms.com https://formsubmit.co; base-uri 'self'; object-src 'none'"
+    />
     <title>Amin Abbasi — Developer Portfolio</title>
+    <link
+      rel="preload"
+      href="fonts/SpaceGrotesk-Regular.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="fonts/SpaceGrotesk-Bold.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
     <link rel="stylesheet" href="CSS/style.css" />
     <link rel="stylesheet" href="CSS/Queries.css" />
     <link rel="icon" href="SVG/favicon.svg" type="image/svg+xml" />
@@ -34,7 +53,12 @@
         </a>
 
         <nav class="site-nav" id="site-nav" aria-label="Primary navigation">
-          <a href="#home" class="nav-link is-active" data-nav-section="home">
+          <a
+            href="#home"
+            class="nav-link is-active"
+            data-nav-section="home"
+            aria-current="page"
+          >
             Home
           </a>
           <a href="#projects" class="nav-link" data-nav-section="projects">
@@ -940,6 +964,7 @@
                 id="form-success"
                 role="status"
                 aria-live="polite"
+                tabindex="-1"
                 hidden
               >
                 <div class="success-badge">MESSAGE SENT</div>
@@ -972,7 +997,10 @@
             &copy; 2026 <span class="footer-accent">Amin Abbasi</span>
           </p>
           <p class="footer-made">
-            Built with <span class="footer-heart" aria-label="love">&hearts;</span>
+            Built with
+            <span class="footer-heart" role="img" aria-label="love"
+              >&hearts;</span
+            >
             &amp; raw HTML/CSS/JS
           </p>
         </div>

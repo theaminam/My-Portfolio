@@ -789,10 +789,6 @@ ol {
   color: #4ade80;
 }
 
-.code-terminal[hidden] {
-  display: none;
-}
-
 .terminal-prompt {
   color: var(--secondary);
   font-weight: 700;
@@ -859,7 +855,8 @@ ol {
   animation: tickerScroll 26s linear infinite;
 }
 
-.ticker-band:hover .ticker-track {
+.ticker-band:hover .ticker-track,
+.ticker-band.is-paused .ticker-track {
   animation-play-state: paused;
 }
 
@@ -1035,10 +1032,6 @@ ol {
 .project-card--upcoming:hover {
   transform: translate(-2px, -2px);
   box-shadow: var(--shadow-md);
-}
-
-.project-card[hidden] {
-  display: none;
 }
 
 .card-accent {
@@ -1561,10 +1554,6 @@ a.channel-card:active {
   color: var(--danger-text);
 }
 
-.field-error[hidden] {
-  display: none;
-}
-
 .form-status-note {
   padding: 0.65rem 0.9rem;
   background-color: var(--bg);
@@ -1642,10 +1631,6 @@ a.channel-card:active {
   background-color: var(--success-bg);
   border: var(--border);
   box-shadow: var(--shadow-sm);
-}
-
-.form-success[hidden] {
-  display: none;
 }
 
 .success-badge {
@@ -1764,10 +1749,6 @@ a.channel-card:active {
   padding: 1.25rem;
   background-color: rgba(24, 24, 27, 0.72);
   animation: modalFadeIn var(--dur-fast) var(--ease-snappy);
-}
-
-.modal-backdrop[hidden] {
-  display: none;
 }
 
 .modal-card {

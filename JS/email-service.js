@@ -96,8 +96,12 @@
     return /^[A-Za-z]{2,63}$/.test(tld);
   }
 
+  function normalizeSingleLine(value) {
+    return normalizeText(value).replace(/\s+/g, " ");
+  }
+
   function validateNameValue(rawName) {
-    const val = normalizeText(rawName);
+    const val = normalizeSingleLine(rawName);
     if (!val) return "Please enter your name.";
     if (val.length < 2) return "Name should be at least 2 characters.";
     if (val.length > 80) return "Name must be 80 characters or fewer.";
@@ -121,7 +125,7 @@
 
   function validateContactFields(fields) {
     const source = fields && typeof fields === "object" ? fields : {};
-    const name = normalizeText(source.name);
+    const name = normalizeSingleLine(source.name);
     const email = normalizeText(source.email);
     const message = normalizeText(source.message);
     const honey = normalizeText(source.honey);
@@ -143,7 +147,7 @@
   function buildMailtoHref(recipient, sanitized) {
     const to = recipient || DEFAULT_EMAIL_CONFIG.recipient;
     const safe = sanitized && typeof sanitized === "object" ? sanitized : {};
-    const senderName = normalizeText(safe.name) || "Visitor";
+    const senderName = normalizeSingleLine(safe.name) || "Visitor";
     const senderEmail = normalizeText(safe.email);
     const senderMsg = normalizeText(safe.message);
 
@@ -160,7 +164,7 @@
   function formatPlainDraft(recipient, sanitized) {
     const to = recipient || DEFAULT_EMAIL_CONFIG.recipient;
     const safe = sanitized && typeof sanitized === "object" ? sanitized : {};
-    const senderName = normalizeText(safe.name) || "Visitor";
+    const senderName = normalizeSingleLine(safe.name) || "Visitor";
     const senderEmail = normalizeText(safe.email);
     const senderMsg = normalizeText(safe.message);
 
@@ -417,7 +421,6 @@
           email: sanitized.email,
           message: sanitized.message,
           _subject: subject,
-          _gotcha: "",
         }),
         signal,
       };
@@ -659,8 +662,10 @@
       inFlight = true;
       const controller =
         typeof AbortController === "function" ? new AbortController() : null;
+      const hasValidTimeout =
+        Number.isFinite(config.timeoutMs) && config.timeoutMs > 0;
       const timerId =
-        controller && config.timeoutMs > 0
+        controller && hasValidTimeout
           ? setTimeout(() => controller.abort(), config.timeoutMs)
           : null;
 

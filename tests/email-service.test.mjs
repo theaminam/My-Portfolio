@@ -200,12 +200,18 @@ test("supports Formspree and Web3Forms adapters with accurate provider detection
       };
     },
   });
-  const fsOk = await fsSender.send(VALID_PAYLOAD);
+  const fsOk = await fsSender.send({
+    ...VALID_PAYLOAD,
+    name: "Alex\r\n  Mercer",
+  });
   assert.equal(fsOk.ok, true);
   assert.equal(fsOk.provider, "formspree");
   assert.equal(fsOk.endpointHost, "formspree.io");
   assert.equal(fsCalls[0].init.headers["Content-Type"], "application/json");
-  assert.equal(JSON.parse(fsCalls[0].init.body)._gotcha, "");
+  const fsParsed = JSON.parse(fsCalls[0].init.body);
+  assert.equal(fsParsed.name, "Alex Mercer");
+  assert.equal(fsParsed._subject, "Portfolio message from Alex Mercer");
+  assert.equal("_gotcha" in fsParsed, false);
 
   const fs422Sender = emailApi.createEmailSender({
     endpoint: "https://formspree.io/f/testform",
@@ -637,4 +643,25 @@ test("Quick Message form attributes, anchors, external link security, and global
 
   // [hidden] must override author display rules like .contact-form { display: flex }
   assert.match(css, /\[hidden\]\s*\{\s*display:\s*none\s*!important;/);
+
+  // Security headers and accessibility checks
+  assert.match(html, /http-equiv="Content-Security-Policy"/);
+  assert.match(html, /name="referrer"\s+content="strict-origin-when-cross-origin"/);
+  assert.match(html, /aria-current="page"/);
+  assert.match(html, /class="footer-heart"\s+role="img"\s+aria-label="love"/);
+
+  // Zero innerHTML sinks across frontend scripts
+  const scriptJs = fs.readFileSync(path.join(ROOT, "JS", "script.js"), "utf8");
+  const emailJs = fs.readFileSync(
+    path.join(ROOT, "JS", "email-service.js"),
+    "utf8"
+  );
+  assert.equal(/\.innerHTML\b/.test(scriptJs), false, "Found innerHTML in JS/script.js");
+  assert.equal(/\.innerHTML\b/.test(emailJs), false, "Found innerHTML in JS/email-service.js");
+
+  // .gitignore protects secrets and dependencies
+  const gitignore = fs.readFileSync(path.join(ROOT, ".gitignore"), "utf8");
+  assert.match(gitignore, /^\.env$/m);
+  assert.match(gitignore, /^\*\.key$/m);
+  assert.match(gitignore, /^node_modules\/$/m);
 });
